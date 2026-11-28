@@ -1,0 +1,64 @@
+# SPDX-FileCopyrightText: 2026 Yle
+# SPDX-License-Identifier: Apache-2.0
+#
+# Builds the renderer-only packages for Linux (.deb) and macOS (.dmg, Apple silicon and Intel)
+# with installer/build-renderer.sh. The Windows installer is built locally with
+# installer/build-renderer.ps1 (it needs Inno Setup).
+#
+# - Run by hand (Actions > Renderer packages > Run workflow): the packages are attached to the
+#   run as an artifact.
+# - Pushing a v<version> tag: the packages are also uploaded to that tag's GitHub release, if it
+#   exists (create the release first, or upload the artifact's files by hand).
+name: Renderer packages
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version (default apps/renderer/package.json's)
+        required: false
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Version
+        id: v
+        shell: bash
+        run: |
+          v="${{ inputs.version }}"
+          if [ -z "$v" ] && [ "${GITHUB_REF_TYPE}" = tag ]; then v="${GITHUB_REF_NAME#v}"; fi
+          if [ -z "$v" ]; then v="$(node -p "require('./apps/renderer/package.json').version")"; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+      - name: Build
+        run: bash installer/build-renderer.sh "${{ steps.v.outputs.version }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: renderer-${{ steps.v.outputs.version }}-${{ runner.os }}
+          path: public-dist/installer/OGrafRenderer-*
+          if-no-files-found: error
+      - name: Upload to the release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" public-dist/installer/OGrafRenderer-* --clobber
+          else
+            echo "::warning::No release $GITHUB_REF_NAME yet: download the artifact and upload it by hand."
+          fi

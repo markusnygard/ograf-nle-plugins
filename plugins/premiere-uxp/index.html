@@ -1,0 +1,55 @@
+<!doctype html>
+<!--
+SPDX-FileCopyrightText: 2026 Yle
+SPDX-License-Identifier: Apache-2.0
+-->
+<html>
+	<head>
+		<meta charset="utf-8" />
+		<link rel="stylesheet" href="panel.css" />
+	</head>
+	<body>
+		<div class="row conn-row">
+			<div id="conn" class="conn grow">Renderer: …</div>
+			<button id="startRenderer" hidden>Start renderer</button>
+		</div>
+
+		<!-- Filled from the timeline selection by main.js: picker, fields, Render / Re-render. -->
+		<div id="context" class="context"></div>
+
+		<div class="row">
+			<span id="status" class="status"></span>
+			<button id="cancel" hidden>Stop waiting</button>
+		</div>
+
+		<!-- Graphics rendering in the background; each is placed when its render is done. -->
+		<div id="queue" class="queue" hidden></div>
+
+		<!-- UXP has no <details>; the toggle buttons show and hide the sections. -->
+		<button class="toggle quiet" data-section="settingsBox">▸ Settings</button>
+		<div id="settingsBox" class="section" hidden>
+			<label>Jobs folder <select id="jobsRoot"><option value="">Default</option></select></label>
+			<label>Format <select id="format"></select></label>
+			<label>Placeholder track (V…) <input id="track" type="number" min="1" /></label>
+			<label class="inline"><input id="autoRerender" type="checkbox" /> Re-render a graphic automatically when it is trimmed</label>
+			<label>Room to drag longer (seconds) <input id="tailSeconds" type="number" min="0" max="600" /></label>
+			<label>Rundown graphic length without In/Out (seconds) <input id="rundownSeconds" type="number" min="1" max="600" /></label>
+			<label>Renderer config folder <input id="configDir" type="text" /></label>
+			<label>Renderer app (for Start renderer) <input id="rendererApp" type="text" /></label>
+		</div>
+
+		<button class="toggle quiet" data-section="checksBox">▸ Premiere checks</button>
+		<div id="checksBox" class="section" hidden>
+			<p class="hint">Renders a 2 s test graphic, imports it, places it at the playhead on the placeholder track, then re-renders and relinks. Use a scratch sequence.</p>
+			<div class="row">
+				<button id="checks">Run checks</button>
+				<button id="copy" hidden>Copy report</button>
+			</div>
+		</div>
+
+		<div class="row logbar"><span>Log</span><button id="clear" class="quiet">Clear</button></div>
+		<textarea id="log" readonly></textarea>
+
+		<script src="main.js"></script>
+	</body>
+</html>

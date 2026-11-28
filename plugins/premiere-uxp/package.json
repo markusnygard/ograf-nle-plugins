@@ -1,0 +1,7 @@
+{
+  "name": "@ograf-nle/premiere-uxp",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "commonjs",
+  "description": "Premiere Pro UXP panel. Loaded by Premiere from this folder; package.json only tells Node how to run the tests."
+}

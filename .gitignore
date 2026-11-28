@@ -1,0 +1,40 @@
+# SPDX-FileCopyrightText: 2026 Yle
+# SPDX-License-Identifier: Apache-2.0
+
+node_modules/
+out/
+dist/
+.tmp/
+
+# Media Composer installers (compiled Avid plugin) are built in the private ograf-nle-yle repo;
+# kept here so a copy can never be committed by accident
+yle-only-dist/
+partner-dist/
+# Release builds (renderer installer, Premiere .ccx): publishable, but built, not committed
+public-dist/
+# Downloads for builds (Electron's codec-free ffmpeg.dll)
+build-cache/
+*.log
+
+# Proprietary Avid AVX2 SDK: never commit (see THIRD-PARTY.md section 3)
+AvidSDK/
+AVX2SDK*/
+Extended_Interfaces*/
+avx2*.h
+avx2*.cpp
+acf*.h
+
+# Native build outputs
+build/
+x64/
+*.avx
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.lib
+.vs/
+
+# Python bytecode
+__pycache__/
+*.pyc

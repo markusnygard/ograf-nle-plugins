@@ -1,0 +1,25 @@
+{
+  "manifestVersion": 5,
+  "id": "org.ograf-nle.premiere",
+  "name": "OGraf",
+  "version": "0.1.0",
+  "main": "index.html",
+  "host": { "app": "premierepro", "minVersion": "25.6.0" },
+  "entrypoints": [
+    {
+      "type": "panel",
+      "id": "ografPanel",
+      "label": { "default": "OGraf" },
+      "preferredDockedSize": { "width": 300, "height": 520 },
+      "preferredFloatingSize": { "width": 320, "height": 560 }
+    }
+  ],
+  "requiredPermissions": {
+    "localFileSystem": "fullAccess",
+    "network": {
+      "domains": ["http://localhost:47800", "http://127.0.0.1:47800", "http://localhost", "http://127.0.0.1"]
+    },
+    "clipboard": "readAndWrite",
+    "launchProcess": { "schemes": [], "extensions": [".exe", ".app"] }
+  }
+}

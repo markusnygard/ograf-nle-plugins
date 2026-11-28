@@ -1,0 +1,72 @@
+{
+  "name": "@ograf-nle/renderer",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "src/main.js",
+  "description": "OGraf NLE renderer: editor, local service and non-realtime renderer for OGraf graphics",
+  "author": "Yle",
+  "homepage": "https://github.com/markusnygard/ograf-nle-plugins",
+  "desktopName": "ograf-renderer.desktop",
+  "scripts": {
+    "cli": "node bin/ograf-render.js",
+    "test": "node --test test/",
+    "pack": "electron-builder --win dir --x64",
+    "pack:linux": "electron-builder --linux deb --x64",
+    "pack:mac": "electron-builder --mac dmg --x64 --arm64"
+  },
+  "build": {
+    "appId": "org.ograf-nle.renderer",
+    "productName": "OGraf Renderer",
+    "copyright": "Copyright 2026 Yle. Apache-2.0.",
+    "electronVersion": "39.8.10",
+    "directories": { "output": "dist" },
+    "files": ["package.json", "src/**/*", "ui/**/*", "runtime/**/*"],
+    "asar": false,
+    "npmRebuild": false,
+    "electronFuses": { "runAsNode": false },
+    "afterPack": "../../installer/after-pack.cjs",
+    "win": { "executableName": "OGrafRenderer" },
+    "linux": {
+      "executableName": "ograf-renderer",
+      "syncDesktopName": true,
+      "artifactName": "OGrafRenderer-${version}-linux-${arch}.${ext}",
+      "category": "Graphics",
+      "synopsis": "Renders OGraf broadcast graphics to transparent PNG sequences",
+      "description": "The OGraf renderer on its own: editor, standalone export and the local service used by the DaVinci Resolve SPX import. Built with Electron's codec-free FFmpeg.",
+      "maintainer": "Yle",
+      "vendor": "Yle",
+      "extraFiles": [
+        { "from": "../../LICENSE", "to": "LICENSE" },
+        { "from": "../../NOTICE", "to": "NOTICE" },
+        { "from": "../../THIRD-PARTY.md", "to": "THIRD-PARTY.md" }
+      ]
+    },
+    "deb": {
+      "packageName": "ograf-renderer",
+      "depends": ["libgtk-3-0", "libnotify4", "libnss3", "libxss1", "libxtst6", "xdg-utils", "libatspi2.0-0", "libuuid1", "libsecret-1-0", "libasound2t64 | libasound2", "libgbm1"]
+    },
+    "mac": {
+      "artifactName": "OGrafRenderer-${version}-mac-${arch}.${ext}",
+      "category": "public.app-category.graphics-design",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "notarize": false,
+      "extraResources": [
+        { "from": "../../LICENSE", "to": "LICENSE" },
+        { "from": "../../NOTICE", "to": "NOTICE" },
+        { "from": "../../THIRD-PARTY.md", "to": "THIRD-PARTY.md" }
+      ]
+    },
+    "dmg": { "title": "OGraf Renderer ${version}" }
+  },
+  "dependencies": {
+    "@ograf-nle/core": "*",
+    "pngjs": "^7.0.0"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.18.0"
+  }
+}

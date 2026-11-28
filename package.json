@@ -1,0 +1,16 @@
+{
+  "name": "ograf-nle",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "test": "node --test \"packages/*/test/*.test.js\" \"plugins/premiere-uxp/test/core.test.js\" \"plugins/premiere-uxp/test/flows.test.js\" \"plugins/premiere-uxp/test/fields.test.js\" \"test/*.test.js\"",
+    "test:render": "node --test --test-concurrency=1 \"apps/renderer/test/*.test.js\" \"plugins/premiere-uxp/test/service-live.test.js\"",
+    "build:premiere": "node tools/build-premiere-ccx.js",
+    "cli":"npm run --silent -w apps/renderer cli --"
+  }
+}

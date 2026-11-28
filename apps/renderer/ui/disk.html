@@ -1,0 +1,61 @@
+<!doctype html>
+<!--
+SPDX-FileCopyrightText: 2026 Yle
+SPDX-License-Identifier: Apache-2.0
+-->
+
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta
+			http-equiv="Content-Security-Policy"
+			content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'"
+		/>
+		<meta name="referrer" content="no-referrer" />
+		<title>OGraf disk usage</title>
+		<link rel="stylesheet" href="./disk.css" />
+		<script type="module" src="./disk.js"></script>
+	</head>
+	<body>
+		<header class="top">
+			<h1>Disk usage</h1>
+			<p id="summary" class="muted">Counting…</p>
+			<p id="policy" class="note"></p>
+		</header>
+		<div class="tools">
+			<input id="search" type="search" placeholder="Search graphics" />
+			<label class="older">
+				Select unused for more than
+				<input id="days" type="number" min="1" value="30" />
+				days
+				<button id="selectOld" type="button">Select</button>
+			</label>
+			<span class="grow"></span>
+			<button id="refresh" type="button" class="quiet">Refresh</button>
+		</div>
+		<div class="actions">
+			<span id="selection" class="muted">Nothing selected.</span>
+			<span class="grow"></span>
+			<button id="archive" type="button" disabled title="Delete the frames; keep what is needed to render them again. A project that uses the graphic gets it back automatically.">Archive</button>
+			<button id="restore" type="button" disabled title="Render the archived frames again.">Restore</button>
+			<button id="delete" type="button" class="danger" disabled title="Delete the graphic for good. Projects using it show it offline.">Delete…</button>
+		</div>
+		<main>
+			<table>
+				<thead>
+					<tr>
+						<th class="check"><input id="all" type="checkbox" title="Select all shown" /></th>
+						<th data-sort="text">Graphic</th>
+						<th data-sort="jobsRef">Folder</th>
+						<th data-sort="lastUsed">Last used</th>
+						<th data-sort="bytes" class="num">Size</th>
+						<th data-sort="state">State</th>
+					</tr>
+				</thead>
+				<tbody id="rows"></tbody>
+			</table>
+			<p id="empty" class="muted" hidden>No graphics.</p>
+		</main>
+		<footer id="status" class="status"></footer>
+	</body>
+</html>

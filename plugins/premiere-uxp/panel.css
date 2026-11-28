@@ -1,0 +1,267 @@
+/* SPDX-FileCopyrightText: 2026 Yle */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+/* UXP panels don't scroll by themselves: the body is the panel's height and scrolls its content. */
+html,
+body {
+	height: 100%;
+}
+body {
+	margin: 0;
+	padding: 10px;
+	box-sizing: border-box;
+	overflow-y: auto;
+	font-size: 12px;
+	color: #d6d6d6;
+	background: #232323;
+}
+.row {
+	display: flex;
+	gap: 6px;
+	align-items: center;
+	margin: 6px 0;
+}
+/* Buttons stacked full width, so the panel can be docked narrow. */
+.stack {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin: 8px 0 0;
+}
+.stack button {
+	width: 100%;
+}
+button {
+	padding: 5px 10px;
+	border: 1px solid #555;
+	border-radius: 4px;
+	background: #3a3a3a;
+	color: #e8e8e8;
+}
+button.primary {
+	background: #2f6fde;
+	border-color: #2f6fde;
+}
+button.quiet {
+	padding: 1px 6px;
+	background: transparent;
+}
+button:disabled {
+	opacity: 0.45;
+}
+.conn {
+	padding: 4px 0 8px;
+	color: #9a9a9a;
+}
+.conn.ok {
+	color: #6cc070;
+}
+.conn.bad {
+	color: #e5876e;
+}
+.status {
+	flex: 1;
+	color: #b8b8b8;
+}
+.status.bad {
+	color: #e5876e;
+}
+[hidden] {
+	display: none !important;
+}
+button.toggle {
+	display: block;
+	margin: 8px 0 0;
+	padding: 2px 0;
+	border: none;
+	color: #b8b8b8;
+	text-align: left;
+}
+.section {
+	margin: 0 0 8px 10px;
+}
+label {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	margin: 6px 0;
+	color: #a8a8a8;
+}
+label.inline {
+	flex-direction: row;
+	align-items: center;
+	gap: 6px;
+}
+input,
+select {
+	color: #e8e8e8;
+	background: #1a1a1a;
+	border: 1px solid #555;
+	padding: 3px;
+}
+.hint {
+	color: #9a9a9a;
+	margin: 4px 0;
+}
+.hint.bad {
+	color: #e5876e;
+}
+
+/* Selection-driven context view */
+.context {
+	margin: 4px 0 10px;
+	padding: 8px;
+	border: 1px solid #3a3a3a;
+	border-radius: 4px;
+	background: #2a2a2a;
+}
+.ctx-title {
+	font-size: 13px;
+	font-weight: bold;
+	color: #e8e8e8;
+}
+.grow {
+	flex: 1;
+}
+.picker {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	margin: 6px 0;
+}
+.pick {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	padding: 4px;
+	border: 1px solid #3a3a3a;
+	border-radius: 4px;
+	cursor: pointer;
+}
+.pick:hover {
+	border-color: #2f6fde;
+	background: #303848;
+}
+.pick.problem .pick-name {
+	color: #e5876e;
+}
+.thumb {
+	width: 80px;
+	height: 45px;
+	flex-shrink: 0;
+	background: #1a1a1a;
+	object-fit: contain;
+}
+.pick-name {
+	color: #e8e8e8;
+}
+/* Background renders */
+.queue {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	margin: 0 0 8px;
+}
+.queue-item {
+	display: flex;
+	gap: 6px;
+	align-items: center;
+	padding: 3px 6px;
+	border: 1px solid #3a3a3a;
+	border-radius: 4px;
+	background: #2a2a2a;
+}
+.queue-item.failed {
+	border-color: #8a4a3a;
+}
+.queue-item .hint {
+	margin: 0;
+}
+
+/* Rundowns (SPX Pack imports) */
+.rundowns {
+	margin: 10px 0 0;
+	padding: 8px 0 0;
+	border-top: 1px solid #3a3a3a;
+}
+.rd-items {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	margin: 2px 0 6px 10px;
+}
+.rd-item {
+	display: flex;
+	gap: 6px;
+	align-items: center;
+	padding: 3px 4px;
+	border: 1px solid #3a3a3a;
+	border-radius: 4px;
+}
+.rd-num {
+	width: 18px;
+	color: #9a9a9a;
+	text-align: right;
+}
+.rd-check {
+	width: 12px;
+	color: #6cc070;
+}
+.rd-item button {
+	flex-shrink: 0;
+}
+.rd-remove {
+	align-items: center;
+	margin-top: 2px;
+}
+.rd-remove button {
+	flex-shrink: 0;
+}
+button.quiet.bad {
+	color: #e5876e;
+	border-color: #e5876e;
+}
+.form-field {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	margin: 6px 0;
+}
+.form-field.checkbox label {
+	flex-direction: row;
+	align-items: center;
+	margin: 0;
+}
+.form-label {
+	color: #a8a8a8;
+}
+.form-object {
+	margin: 6px 0;
+	padding: 4px 0 4px 8px;
+	border-left: 2px solid #3a3a3a;
+}
+.form-legend {
+	color: #b8b8b8;
+	font-weight: bold;
+}
+.form-field input[type='text'],
+.form-field input[type='number'],
+.form-field textarea,
+.form-field select {
+	width: 100%;
+	box-sizing: border-box;
+}
+.logbar {
+	justify-content: space-between;
+	color: #9a9a9a;
+}
+textarea#log {
+	width: 100%;
+	height: 220px;
+	box-sizing: border-box;
+	font-family: Consolas, Menlo, monospace;
+	font-size: 11px;
+	color: #cfcfcf;
+	background: #161616;
+	border: 1px solid #444;
+}
