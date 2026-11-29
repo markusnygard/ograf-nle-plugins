@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Yle
 // SPDX-License-Identifier: Apache-2.0
 
-import { app, Tray, Menu, nativeImage, shell, dialog, Notification, session } from 'electron'
+import { app, Tray, Menu, nativeImage, shell, dialog, Notification, session, BrowserWindow, screen } from 'electron'
 import fs from 'node:fs/promises'
 import fsSync from 'node:fs'
 import os from 'node:os'
@@ -271,6 +271,37 @@ function runAppMode(args) {
 		return { jobId: job.jobId }
 	}
 
+	/**
+	 * A file dialog asked for by an NLE script (Resolve's SPX import): we're a background tray app, so
+	 * Windows would open our dialog behind the NLE or only flash it in the taskbar. Owning it with a
+	 * tiny always-on-top window, centred where the mouse is, puts it in front.
+	 */
+	async function openDialogInFront(options) {
+		const area = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea
+		const owner = new BrowserWindow({
+			width: 1,
+			height: 1,
+			x: Math.round(area.x + area.width / 2),
+			y: Math.round(area.y + area.height / 2),
+			frame: false,
+			transparent: true,
+			resizable: false,
+			skipTaskbar: true,
+			alwaysOnTop: true,
+			show: false,
+		})
+		try {
+			if (process.platform === 'darwin') app.focus({ steal: true })
+			owner.show()
+			if (!owner.isVisible()) owner.show() // see bringToFront in editor-window.js
+			owner.setAlwaysOnTop(true, 'pop-up-menu')
+			owner.focus()
+			return await dialog.showOpenDialog(owner, options)
+		} finally {
+			owner.destroy()
+		}
+	}
+
 	/** Tray: pick an .spxpack, import its rundowns, say what came in. */
 	async function importRundown() {
 		const r = await dialog.showOpenDialog({ title: 'Import SPX Pack', properties: ['openFile'], filters: [{ name: 'SPX pack', extensions: ['spxpack'] }] })
@@ -343,7 +374,7 @@ function runAppMode(args) {
 					backgroundOf: (jobId) => editors?.backgroundOf(jobId) ?? null,
 					librariesChanged: () => tray && updateTrayMenu().catch(() => {}),
 					chooseFile: async ({ title, filters }) => {
-						const r = await dialog.showOpenDialog({ title, properties: ['openFile'], filters })
+						const r = await openDialogInFront({ title, properties: ['openFile'], filters })
 						return r.canceled ? null : (r.filePaths[0] ?? null)
 					},
 					reveal: async (dir) => {

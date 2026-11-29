@@ -281,6 +281,19 @@ def timeline_size(project):
     return int(src.GetSetting("timelineResolutionWidth")), int(src.GetSetting("timelineResolutionHeight")), ('timeline "%s"' % tl.GetName() if tl else "project settings")
 
 
+def allow_foreground():
+    """Windows: let the renderer's file dialog come in front of Resolve (focus-stealing prevention
+    otherwise keeps a background app's windows behind the one the user is working in)."""
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+
+        ctypes.windll.user32.AllowSetForegroundWindow(-1)  # ASFW_ANY
+    except Exception:
+        pass
+
+
 def run(resolve, client=None, log=print, pack_file=None, store=None):
     """Returns the report text."""
     client = client or Client()
@@ -292,7 +305,9 @@ def run(resolve, client=None, log=print, pack_file=None, store=None):
     log("Size: %s, from the %s." % (describe_size(width, height), source))
 
     ensure_renderer(client, log)
-    log("Pick the SPX Pack in the OGraf renderer's file dialog (it may open behind Resolve)...")
+    log("Pick the SPX Pack in the OGraf renderer's file dialog...")
+    if not pack_file:
+        allow_foreground()
     res = client.api("POST", "/api/rundowns/import", {"file": pack_file} if pack_file else {}, timeout=600)
     if res.get("cancelled"):
         return "Cancelled: no SPX Pack picked."
@@ -350,7 +365,7 @@ def show_report(text):
         ui = fu.UIManager
         disp = bmd.UIDispatcher(ui)
         win = disp.AddWindow(
-            {"ID": "OGrafImport", "WindowTitle": "OGraf SPX Import", "Geometry": [200, 200, 760, 420]},
+            {"ID": "OGrafImport", "WindowTitle": "OGraf SPX Import", "Geometry": [200, 200, 760, 420], "WindowFlags": {"Window": True, "WindowStaysOnTopHint": True}},
             ui.VGroup([ui.TextEdit({"ID": "Report", "ReadOnly": True, "PlainText": text}), ui.HGroup({"Weight": 0}, [ui.HGap(0, 1), ui.Button({"ID": "OK", "Text": "OK"})])]),
         )
 
@@ -360,6 +375,11 @@ def show_report(text):
         win.On.OGrafImport.Close = close
         win.On.OK.Clicked = close
         win.Show()
+        try:
+            win.Raise()
+            win.ActivateWindow()
+        except Exception:
+            pass
         disp.RunLoop()
         win.Hide()
     except Exception as e:
