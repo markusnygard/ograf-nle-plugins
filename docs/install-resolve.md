@@ -120,7 +120,7 @@ To install it for every user of the machine, use `/opt/resolve/Fusion/Scripts/Ut
 1. In Resolve, open the project and the timeline the graphics are for. The timeline's size decides which graphics fit: 1920×1080, 3840×2160, vertical 1080×1920 or square 1080×1080.
 2. Choose **Workspace → Scripts → OGraf_SPX_Import**.
 3. The first time, the renderer starts (a few seconds; an OGraf icon appears in the system tray, or on macOS in the menu bar).
-4. A file dialog opens. **It may open behind Resolve**: if nothing appears, look in the taskbar (macOS: the Dock or Cmd+Tab). Pick the `.spxpack` file.
+4. A file dialog opens in front of Resolve (if it doesn't, look in the taskbar; macOS: the Dock or Cmd+Tab). Pick the `.spxpack` file.
 5. A report window lists what was imported, per rundown, and which graphics weren't imported and why. Click **OK**.
 
 ## 6. Use the titles
