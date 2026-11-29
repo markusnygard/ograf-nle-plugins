@@ -125,13 +125,10 @@ Jos haluat asentaa sen kaikille koneen käyttäjille, käytä sen sijaan kansiot
 
 ## 6. Titlejen käyttö
 
-1. Avaa **Media Poolista** aikajana **OGraf SPX - \<projekti\> \<ajolista\>**. Jokainen ajolista saa oman aikajanansa siihen projektiin, johon toit, samankokoisena kuin auki ollut aikajana. Kohteet ovat ajolistan järjestyksessä (`01 …`, `02 …`). Oma aikajanasi pysyy auki.
-2. Kopioi title sieltä editiisi. Sen tekstit on valmiiksi täytetty. Muuta niitä **Inspectorissa**.
-3. Titlet ovat 20 sekunnin mittaisia. Trimmaa niitä lyhyemmiksi aikajanalla. Yli 20 sekunnin mittaisiksi niitä ei voi pidentää.
-
-Titlet kuuluvat vain tähän projektiin: ne eivät näy kohdassa *Effects → Titles*, joten muut projektit eivät näe niitä. Niiden tiedostot säilytetään kansiossa, jota Resolve ei listaa (osio 8).
-
-Jos ajolistaa ei saatu aikajanalle, raportti kertoo syyn, ja sen titlet ovat sen sijaan kohdassa **Effects → Titles → OGraf SPX - …**, kuten julkaisussa 1.3.0 ja vanhemmissa. Jos kategoria puuttuu, käynnistä Resolve uudelleen.
+1. Avaa **Effects**-kirjastosta **Titles**. Jokaisella ajolistalla on oma kategoriansa, **OGraf SPX - \<projekti\> \<ajolista\>**, jossa kohteet ovat ajolistan järjestyksessä (`01 …`, `02 …`).
+2. Jos kategoria puuttuu, käynnistä Resolve uudelleen. Uudet titlet tulevat joskus näkyviin vasta uudelleenkäynnistyksen jälkeen.
+3. Vedä title aikajanalle. Sen tekstit on valmiiksi täytetty. Muuta niitä **Inspectorissa**.
+4. Titlet ovat 20 sekunnin mittaisia. Trimmaa niitä lyhyemmiksi aikajanalla. Yli 20 sekunnin mittaisiksi niitä ei voi pidentää.
 
 ### Mitä ei tuoda
 
@@ -145,24 +142,7 @@ Raportti kertoo syyn jokaiselle:
 
 ### Uudelleentuonti
 
-Kun pack on muuttunut, tuo se uudelleen: saat uuden aikajanan, **OGraf SPX - … 2**. Aiemmalta aikajanalta jo käytetyt titlet toimivat edelleen; poista se aikajana, jos et enää tarvitse sitä.
-
-### Titlejen poistaminen kohdasta Effects → Titles
-
-Resolvessa itsessään titleä ei voi poistaa: Effects-kirjastossa hiiren oikea painike tarjoaa vain *Add to Favorites*. Resolve listaa jokaisen levyllä olevien titles-kansioidensa titlen, kaikissa projekteissa. Poistaaksesi titlen poista sen kansio sieltä. Tämä koskee käsin asennettuja OGraf-grafiikoita ja julkaisulla 1.3.0 tai vanhemmalla tuotuja titlejä (`OGraf SPX - …` -kansiot).
-
-1. Tarkista, ettei mikään aikajana käytä titleä. Aikajanalla oleva title vain osoittaa kansioon: jos kansio on poistettu, title lakkaa renderöitymästä.
-2. Lopeta Resolve.
-3. Avaa kansio, jossa title on. Se on jokin näistä:
-
-    | | Kaikille käyttäjille (vaatii ylläpitäjän oikeudet) | Vain sinulle |
-    |---|---|---|
-    | Windows | `C:\Program Files\Blackmagic Design\DaVinci Resolve\Fusion\Templates\Edit\Titles`<br>`C:\ProgramData\Blackmagic Design\DaVinci Resolve\Fusion\Templates\Edit\Titles` | `%APPDATA%\Blackmagic Design\DaVinci Resolve\Support\Fusion\Templates\Edit\Titles` |
-    | macOS | `/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Templates/Edit/Titles` | `~/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Templates/Edit/Titles` |
-    | Linux | `/opt/resolve/Fusion/Templates/Edit/Titles` | `~/.local/share/DaVinciResolve/Fusion/Templates/Edit/Titles` |
-
-4. Poista titlen kansio, esimerkiksi `Breaking-News`. Kaikkien käyttäjien kansioissa Windows pyytää ylläpitäjän oikeuksia (macOS ja Linux: salasanaasi).
-5. Käynnistä Resolve. Title on poissa kohdasta *Effects → Titles*.
+Kun pack on muuttunut, tuo se uudelleen: ajolistan kategoria korvataan uudella versiolla. Vain tämän tuonnin tekemiä kansioita korvataan koskaan.
 
 ## 7. Päivittäminen
 
@@ -179,12 +159,10 @@ Resolvessa itsessään titleä ei voi poistaa: Effects-kirjastossa hiiren oikea 
     - Windows: *Asetukset → Sovellukset → Asennetut sovellukset* → **OGraf Renderer** → **Poista asennus**. (Ei, jos Media Composer käyttää sitä: silloin renderer kuuluu sovellukseen **OGraf NLE for Media Composer**.)
     - macOS: lopeta OGraf Renderer ja siirrä se Ohjelmat-kansiosta Roskakoriin. (Ei, jos Premiere Pron OGraf-paneeli käyttää sitä.)
     - Linux: `sudo apt remove ograf-renderer`
-3. Tuotujen titlejen tiedostot jäävät kansioon `OGraf SPX Titles\<Resolve-projekti>\<aikajana>`. Säilytä ne niin kauan kuin projektit käyttävät niitä; projektin kansion voi poistaa, kun projekti poistetaan:
-    - Windows: `%APPDATA%\Blackmagic Design\DaVinci Resolve\Support\OGraf SPX Titles`
-    - macOS: `~/Library/Application Support/Blackmagic Design/DaVinci Resolve/OGraf SPX Titles`
-    - Linux: `~/.local/share/DaVinciResolve/OGraf SPX Titles`
-
-    Julkaisulla 1.3.0 tai vanhemmalla tuodut titlet ovat `OGraf SPX - …` -kansioita Resolven titles-kansiossa (`…\Fusion\Templates\Edit\Titles`). Ne näkyvät kohdassa *Effects → Titles* kaikissa projekteissa. Poista ne kansiot, kun mikään projekti ei enää käytä niitä (osio 6, *Titlejen poistaminen kohdasta Effects → Titles*).
+3. Tuodut titlet jäävät, yksi `OGraf SPX - …` -kansio ajolistaa kohden. Säilytä ne niin kauan kuin projektit käyttävät niitä:
+    - Windows: `%APPDATA%\Blackmagic Design\DaVinci Resolve\Support\Fusion\Templates\Edit\Titles`
+    - macOS: `~/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Templates/Edit/Titles`
+    - Linux: `~/.local/share/DaVinciResolve/Fusion/Templates/Edit/Titles`
 
 ## 9. Ongelmatilanteet
 
@@ -196,8 +174,7 @@ Resolvessa itsessään titleä ei voi poistaa: Effects-kirjastossa hiiren oikea 
 | "The OGraf renderer did not start within 40 seconds" | Käynnistä *OGraf Renderer* itse (Windows: Käynnistä-valikko; macOS: Ohjelmat; Linux: sovellusvalikko tai `ograf-renderer` päätteessä) ja aja tuonti uudelleen. Linuxissa `ograf-renderer` päätteessä näyttää myös, miksi se ei käynnisty. |
 | macOS: "Apple ei voinut varmistaa…" / "on vahingoittunut" | Salli sovellus kerran (osio 3, macOS). |
 | Valikkokohdan valinnan jälkeen ei tapahdu mitään | Tiedostonvalintaikkuna on Resolven takana: katso tehtäväpalkista (macOS: Dockista). |
-| Raportissa lukee *could not put them on a timeline* | Titlet ovat sen sijaan kohdassa *Effects → Titles*: käynnistä Resolve uudelleen ja tuo uudelleen, niin ne tulevat aikajanalle. |
-| Titlet eivät näy kohdassa *Effects → Titles* | Ne ovat aikajanalla Media Poolissa (osio 6). Titlet, joita ei saatu aikajanalle: käynnistä Resolve uudelleen. |
+| Titlet eivät näy kohdassa *Effects → Titles* | Käynnistä Resolve uudelleen. |
 | Jokaisesta grafiikasta lukee *Not made for this timeline's size* | Avaa sen kokoinen aikajana, jolle grafiikat on tehty, ja tuo uudelleen. |
 
 **Lokit** (liitä ne ongelmailmoitukseen):

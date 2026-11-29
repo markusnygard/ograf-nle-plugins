@@ -125,13 +125,10 @@ To install it for every user of the machine, use `/opt/resolve/Fusion/Scripts/Ut
 
 ## 6. Use the titles
 
-1. In the **Media Pool**, open the timeline **OGraf SPX - \<project\> \<rundown\>**. Each rundown gets its own timeline in the project you imported into, with the same size as the timeline that was open. The items are in rundown order (`01 …`, `02 …`). Your own timeline stays open.
-2. Copy a title from there to your edit. Its texts are already filled in. Change them in the **Inspector**.
-3. Titles are 20 seconds long. Trim them shorter on the timeline. They can't be made longer than 20 s.
-
-The titles belong to that project only: they don't appear under *Effects → Titles*, so other projects don't see them. Their files are kept in a folder Resolve doesn't list (section 8).
-
-If a rundown couldn't be put on a timeline, the report says why, and its titles are under **Effects → Titles → OGraf SPX - …** instead, as in release 1.3.0 and earlier. If that category is missing, restart Resolve.
+1. In the **Effects** library, open **Titles**. Each rundown has its own category, **OGraf SPX - \<project\> \<rundown\>**, with the items in rundown order (`01 …`, `02 …`).
+2. If the category is missing, restart Resolve. New titles sometimes show up only after a restart.
+3. Drag a title onto the timeline. Its texts are already filled in. Change them in the **Inspector**.
+4. Titles are 20 seconds long. Trim them shorter on the timeline. They can't be made longer than 20 s.
 
 ### What isn't imported
 
@@ -145,24 +142,7 @@ The report says why for each one:
 
 ### Importing again
 
-Import the same pack again after it has changed: you get a new timeline, **OGraf SPX - … 2**. Titles you already used from the earlier timeline keep working; delete that timeline if you no longer need it.
-
-### Removing titles from Effects → Titles
-
-Resolve has no way to remove a title in Resolve itself: right-clicking a title in the Effects library only offers *Add to Favorites*. Resolve lists every title in its titles folders on disk, in every project. To remove a title, delete its folder there. This covers OGraf graphics installed by hand and titles imported with release 1.3.0 or earlier (`OGraf SPX - …` folders).
-
-1. Check that no timeline uses the title. A title on a timeline only points to the folder: if the folder is gone, the title stops rendering.
-2. Quit Resolve.
-3. Open the folder where the title is. It's one of these:
-
-    | | For all users (needs admin rights) | Just you |
-    |---|---|---|
-    | Windows | `C:\Program Files\Blackmagic Design\DaVinci Resolve\Fusion\Templates\Edit\Titles`<br>`C:\ProgramData\Blackmagic Design\DaVinci Resolve\Fusion\Templates\Edit\Titles` | `%APPDATA%\Blackmagic Design\DaVinci Resolve\Support\Fusion\Templates\Edit\Titles` |
-    | macOS | `/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Templates/Edit/Titles` | `~/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Templates/Edit/Titles` |
-    | Linux | `/opt/resolve/Fusion/Templates/Edit/Titles` | `~/.local/share/DaVinciResolve/Fusion/Templates/Edit/Titles` |
-
-4. Delete the title's folder, for example `Breaking-News`. In the folders for all users, Windows asks for admin rights (macOS and Linux: your password).
-5. Start Resolve. The title is gone from *Effects → Titles*.
+Import the same pack again after it has changed: the rundown's category is replaced with the new version. Only folders made by this import are ever replaced.
 
 ## 7. Updating
 
@@ -179,12 +159,10 @@ Resolve has no way to remove a title in Resolve itself: right-clicking a title i
     - Windows: *Settings → Apps → Installed apps* → **OGraf Renderer** → **Uninstall**. (Not if Media Composer uses it: then the renderer is part of **OGraf NLE for Media Composer**.)
     - macOS: quit OGraf Renderer and move it from *Applications* to the Trash. (Not if Premiere Pro's OGraf panel uses it.)
     - Linux: `sudo apt remove ograf-renderer`
-3. The imported titles' files are kept, in `OGraf SPX Titles\<Resolve project>\<timeline>`. Keep them while projects use those titles; a project's folder can go when the project is deleted:
-    - Windows: `%APPDATA%\Blackmagic Design\DaVinci Resolve\Support\OGraf SPX Titles`
-    - macOS: `~/Library/Application Support/Blackmagic Design/DaVinci Resolve/OGraf SPX Titles`
-    - Linux: `~/.local/share/DaVinciResolve/OGraf SPX Titles`
-
-    Titles imported with release 1.3.0 or earlier are `OGraf SPX - …` folders in Resolve's titles folder (`…\Fusion\Templates\Edit\Titles`). They show up under *Effects → Titles* in every project. Delete those folders once no project uses them (section 6, *Removing titles from Effects → Titles*).
+3. The imported titles are kept, one `OGraf SPX - …` folder per rundown. Keep them while projects use those titles:
+    - Windows: `%APPDATA%\Blackmagic Design\DaVinci Resolve\Support\Fusion\Templates\Edit\Titles`
+    - macOS: `~/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Templates/Edit/Titles`
+    - Linux: `~/.local/share/DaVinciResolve/Fusion/Templates/Edit/Titles`
 
 ## 9. Troubleshooting
 
@@ -196,8 +174,7 @@ Resolve has no way to remove a title in Resolve itself: right-clicking a title i
 | "The OGraf renderer did not start within 40 seconds" | Start *OGraf Renderer* yourself (Windows: Start menu; macOS: *Applications*; Linux: applications menu or `ograf-renderer` in a terminal), then run the import again. On Linux, running `ograf-renderer` in a terminal also shows why it doesn't start. |
 | macOS: "Apple could not verify…" / "is damaged" | Allow the app once (section 3, macOS). |
 | Nothing happens after choosing the menu item | The file dialog is behind Resolve: look in the taskbar (macOS: the Dock). |
-| The report says *could not put them on a timeline* | The titles are under *Effects → Titles* instead: restart Resolve, then import again to get them on a timeline. |
-| The titles don't appear in *Effects → Titles* | They are on a timeline in the Media Pool (section 6). Titles that couldn't go on a timeline: restart Resolve. |
+| The titles don't appear in *Effects → Titles* | Restart Resolve. |
 | Every graphic says *Not made for this timeline's size* | Open a timeline of the size the graphics are made for, then import again. |
 
 **Logs** (send these with a problem report):
