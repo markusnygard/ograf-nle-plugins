@@ -57,7 +57,7 @@ Resolve plays OGraf graphics itself. This adds the import of SPX rundowns as nat
     - Windows: `%APPDATA%\Blackmagic Design\DaVinci Resolve\Support\Fusion\Scripts\Utility`
     - macOS: `~/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Scripts/Utility`
     - Linux: `~/.local/share/DaVinciResolve/Fusion/Scripts/Utility`
-3. In Resolve: **Workspace → Scripts → OGraf_SPX_Import**, pick the `.spxpack`. The titles are under *Effects → Titles → OGraf SPX - …*.
+3. In Resolve: **Workspace → Scripts → OGraf_SPX_Import**, pick the `.spxpack`. Each rundown becomes a timeline of the open project, *OGraf SPX - …*, with its titles in order. The titles belong to that project only: *Effects → Titles* stays clean.
 
 Video: [Importing SPX Packs into DaVinci Resolve](https://youtu.be/ZXUri6UvoIo)
 
