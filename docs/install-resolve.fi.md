@@ -144,6 +144,27 @@ Raportti kertoo syyn jokaiselle:
 
 Kun pack on muuttunut, tuo se uudelleen: ajolistan kategoria korvataan uudella versiolla. Vain tämän tuonnin tekemiä kansioita korvataan koskaan.
 
+### Titlejen poistaminen kohdasta Effects → Titles
+
+Resolvessa itsessään titleä ei voi poistaa: Effects-kirjastossa hiiren oikea painike tarjoaa vain *Add to Favorites*. Resolve listaa jokaisen levyllä olevien titles-kansioidensa titlen, kaikissa projekteissa. Poistaaksesi titlen poista sen kansio sieltä. Tämä koskee tällä skriptillä tuotuja ajolistoja (`OGraf SPX - …` -kansiot: koko ajolista poistuu kerralla) ja käsin asennettuja OGraf-grafiikoita.
+
+1. Tarkista, ettei mikään aikajana käytä titleä. Aikajanalla oleva title vain osoittaa kansioon: jos kansio on poistettu, title lakkaa renderöitymästä.
+2. Lopeta Resolve.
+3. Avaa kansio, jossa title on. Se on jokin näistä:
+
+    | | Kaikille käyttäjille (vaatii ylläpitäjän oikeudet) | Vain sinulle |
+    |---|---|---|
+    | Windows | `C:\Program Files\Blackmagic Design\DaVinci Resolve\Fusion\Templates\Edit\Titles`<br>`C:\ProgramData\Blackmagic Design\DaVinci Resolve\Fusion\Templates\Edit\Titles` | `%APPDATA%\Blackmagic Design\DaVinci Resolve\Support\Fusion\Templates\Edit\Titles` |
+    | macOS | `/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Templates/Edit/Titles` | `~/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Templates/Edit/Titles` |
+    | Linux | `/opt/resolve/Fusion/Templates/Edit/Titles` | `~/.local/share/DaVinciResolve/Fusion/Templates/Edit/Titles` |
+
+    SPX-tuonti käyttää aina kansiota "Vain sinulle".
+
+4. Poista titlen kansio, esimerkiksi `OGraf SPX - News Evening`. Kaikkien käyttäjien kansioissa Windows pyytää ylläpitäjän oikeuksia (macOS ja Linux: salasanaasi).
+5. Käynnistä Resolve. Title on poissa kohdasta *Effects → Titles*.
+
+Julkaisulla 1.3.1 tuodut titlet eivät ole kohdassa *Effects → Titles*: ne ovat aikajanalla omassa projektissaan, ja niiden tiedostot ovat `OGraf SPX Titles` -kansiossa Resolven `Fusion`-kansion vieressä (Windows: `%APPDATA%\Blackmagic Design\DaVinci Resolve\Support\OGraf SPX Titles`). Poista projektin kansio sieltä, kun mikään aikajana ei enää käytä sen titlejä.
+
 ## 7. Päivittäminen
 
 1. Asenna uusi renderer vanhan päälle: Windowsissa käynnistä uusi `OGrafRenderer-Windows-<versio>.exe`; macOS:ssä lopeta OGraf Renderer (valikkorivin kuvake → *Quit*) ja vedä uusi Ohjelmat-kansioon vanhan tilalle; Linuxissa `sudo apt install ./OGrafRenderer-Linux-<versio>.deb`.
@@ -159,7 +180,7 @@ Kun pack on muuttunut, tuo se uudelleen: ajolistan kategoria korvataan uudella v
     - Windows: *Asetukset → Sovellukset → Asennetut sovellukset* → **OGraf Renderer** → **Poista asennus**. (Ei, jos Media Composer käyttää sitä: silloin renderer kuuluu sovellukseen **OGraf NLE for Media Composer**.)
     - macOS: lopeta OGraf Renderer ja siirrä se Ohjelmat-kansiosta Roskakoriin. (Ei, jos Premiere Pron OGraf-paneeli käyttää sitä.)
     - Linux: `sudo apt remove ograf-renderer`
-3. Tuodut titlet jäävät, yksi `OGraf SPX - …` -kansio ajolistaa kohden. Säilytä ne niin kauan kuin projektit käyttävät niitä:
+3. Tuodut titlet jäävät, yksi `OGraf SPX - …` -kansio ajolistaa kohden. Säilytä ne niin kauan kuin projektit käyttävät niitä; poistaminen: osio 6, *Titlejen poistaminen kohdasta Effects → Titles*:
     - Windows: `%APPDATA%\Blackmagic Design\DaVinci Resolve\Support\Fusion\Templates\Edit\Titles`
     - macOS: `~/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Templates/Edit/Titles`
     - Linux: `~/.local/share/DaVinciResolve/Fusion/Templates/Edit/Titles`
