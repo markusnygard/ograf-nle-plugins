@@ -147,6 +147,23 @@ Raportti kertoo syyn jokaiselle:
 
 Kun pack on muuttunut, tuo se uudelleen: saat uuden aikajanan, **OGraf SPX - … 2**. Aiemmalta aikajanalta jo käytetyt titlet toimivat edelleen; poista se aikajana, jos et enää tarvitse sitä.
 
+### Titlejen poistaminen kohdasta Effects → Titles
+
+Resolvessa itsessään titleä ei voi poistaa: Effects-kirjastossa hiiren oikea painike tarjoaa vain *Add to Favorites*. Resolve listaa jokaisen levyllä olevien titles-kansioidensa titlen, kaikissa projekteissa. Poistaaksesi titlen poista sen kansio sieltä. Tämä koskee käsin asennettuja OGraf-grafiikoita ja julkaisulla 1.3.0 tai vanhemmalla tuotuja titlejä (`OGraf SPX - …` -kansiot).
+
+1. Tarkista, ettei mikään aikajana käytä titleä. Aikajanalla oleva title vain osoittaa kansioon: jos kansio on poistettu, title lakkaa renderöitymästä.
+2. Lopeta Resolve.
+3. Avaa kansio, jossa title on. Se on jokin näistä:
+
+    | | Kaikille käyttäjille (vaatii ylläpitäjän oikeudet) | Vain sinulle |
+    |---|---|---|
+    | Windows | `C:\Program Files\Blackmagic Design\DaVinci Resolve\Fusion\Templates\Edit\Titles`<br>`C:\ProgramData\Blackmagic Design\DaVinci Resolve\Fusion\Templates\Edit\Titles` | `%APPDATA%\Blackmagic Design\DaVinci Resolve\Support\Fusion\Templates\Edit\Titles` |
+    | macOS | `/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Templates/Edit/Titles` | `~/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Templates/Edit/Titles` |
+    | Linux | `/opt/resolve/Fusion/Templates/Edit/Titles` | `~/.local/share/DaVinciResolve/Fusion/Templates/Edit/Titles` |
+
+4. Poista titlen kansio, esimerkiksi `Breaking-News`. Kaikkien käyttäjien kansioissa Windows pyytää ylläpitäjän oikeuksia (macOS ja Linux: salasanaasi).
+5. Käynnistä Resolve. Title on poissa kohdasta *Effects → Titles*.
+
 ## 7. Päivittäminen
 
 1. Asenna uusi renderer vanhan päälle: Windowsissa käynnistä uusi `OGrafRenderer-Windows-<versio>.exe`; macOS:ssä lopeta OGraf Renderer (valikkorivin kuvake → *Quit*) ja vedä uusi Ohjelmat-kansioon vanhan tilalle; Linuxissa `sudo apt install ./OGrafRenderer-Linux-<versio>.deb`.
@@ -167,7 +184,7 @@ Kun pack on muuttunut, tuo se uudelleen: saat uuden aikajanan, **OGraf SPX - …
     - macOS: `~/Library/Application Support/Blackmagic Design/DaVinci Resolve/OGraf SPX Titles`
     - Linux: `~/.local/share/DaVinciResolve/OGraf SPX Titles`
 
-    Julkaisulla 1.3.0 tai vanhemmalla tuodut titlet ovat `OGraf SPX - …` -kansioita Resolven titles-kansiossa (`…\Fusion\Templates\Edit\Titles`). Ne näkyvät kohdassa *Effects → Titles* kaikissa projekteissa. Poista ne kansiot, kun mikään projekti ei enää käytä niitä.
+    Julkaisulla 1.3.0 tai vanhemmalla tuodut titlet ovat `OGraf SPX - …` -kansioita Resolven titles-kansiossa (`…\Fusion\Templates\Edit\Titles`). Ne näkyvät kohdassa *Effects → Titles* kaikissa projekteissa. Poista ne kansiot, kun mikään projekti ei enää käytä niitä (osio 6, *Titlejen poistaminen kohdasta Effects → Titles*).
 
 ## 9. Ongelmatilanteet
 

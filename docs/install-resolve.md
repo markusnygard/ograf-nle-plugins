@@ -147,6 +147,23 @@ The report says why for each one:
 
 Import the same pack again after it has changed: you get a new timeline, **OGraf SPX - … 2**. Titles you already used from the earlier timeline keep working; delete that timeline if you no longer need it.
 
+### Removing titles from Effects → Titles
+
+Resolve has no way to remove a title in Resolve itself: right-clicking a title in the Effects library only offers *Add to Favorites*. Resolve lists every title in its titles folders on disk, in every project. To remove a title, delete its folder there. This covers OGraf graphics installed by hand and titles imported with release 1.3.0 or earlier (`OGraf SPX - …` folders).
+
+1. Check that no timeline uses the title. A title on a timeline only points to the folder: if the folder is gone, the title stops rendering.
+2. Quit Resolve.
+3. Open the folder where the title is. It's one of these:
+
+    | | For all users (needs admin rights) | Just you |
+    |---|---|---|
+    | Windows | `C:\Program Files\Blackmagic Design\DaVinci Resolve\Fusion\Templates\Edit\Titles`<br>`C:\ProgramData\Blackmagic Design\DaVinci Resolve\Fusion\Templates\Edit\Titles` | `%APPDATA%\Blackmagic Design\DaVinci Resolve\Support\Fusion\Templates\Edit\Titles` |
+    | macOS | `/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Templates/Edit/Titles` | `~/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Templates/Edit/Titles` |
+    | Linux | `/opt/resolve/Fusion/Templates/Edit/Titles` | `~/.local/share/DaVinciResolve/Fusion/Templates/Edit/Titles` |
+
+4. Delete the title's folder, for example `Breaking-News`. In the folders for all users, Windows asks for admin rights (macOS and Linux: your password).
+5. Start Resolve. The title is gone from *Effects → Titles*.
+
 ## 7. Updating
 
 1. Install the new renderer over the old one: on Windows run the new `OGrafRenderer-Windows-<version>.exe`; on macOS quit OGraf Renderer (menu bar icon → *Quit*) and drag the new one to *Applications*, replacing the old; on Linux `sudo apt install ./OGrafRenderer-Linux-<version>.deb`.
@@ -167,7 +184,7 @@ Import the same pack again after it has changed: you get a new timeline, **OGraf
     - macOS: `~/Library/Application Support/Blackmagic Design/DaVinci Resolve/OGraf SPX Titles`
     - Linux: `~/.local/share/DaVinciResolve/OGraf SPX Titles`
 
-    Titles imported with release 1.3.0 or earlier are `OGraf SPX - …` folders in Resolve's titles folder (`…\Fusion\Templates\Edit\Titles`). They show up under *Effects → Titles* in every project. Delete those folders once no project uses them.
+    Titles imported with release 1.3.0 or earlier are `OGraf SPX - …` folders in Resolve's titles folder (`…\Fusion\Templates\Edit\Titles`). They show up under *Effects → Titles* in every project. Delete those folders once no project uses them (section 6, *Removing titles from Effects → Titles*).
 
 ## 9. Troubleshooting
 
