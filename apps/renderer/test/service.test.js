@@ -180,6 +180,15 @@ test('draft job -> set graphic -> render -> edit -> revert', async () => {
 	assert.deepEqual(used.json, { marked: 1, restoring: [] }) // nothing archived (see the archive test)
 	await fs.access(path.join(dir, 'jobs', id, 'rev-0002', 'used'))
 	assert.equal((await api('POST', '/api/revisions/used', {})).status, 400)
+	// security-test.md section 5: a revision outside this computer's jobs folders (a handed-over
+	// project could name any server) is not touched; the same path's case doesn't matter on Windows.
+	const outside = path.join(dir, 'elsewhere', '01OUTSIDEOUTSIDEOUTSIDE000', 'rev-0001')
+	await fs.mkdir(outside, { recursive: true })
+	await fs.writeFile(path.join(outside, 'render.json'), '{}')
+	const rev1 = path.join(process.platform === 'win32' ? path.join(dir, 'jobs').toUpperCase() : path.join(dir, 'jobs'), id, 'rev-0001', 'frames', '000000.png')
+	const out = await api('POST', '/api/revisions/used', { paths: [path.join(outside, 'frames', '000000.png'), rev1] })
+	assert.deepEqual(out.json, { marked: 1, restoring: [] })
+	await assert.rejects(fs.access(path.join(outside, 'used')), 'not marked outside the jobs folders')
 
 	// Export to a folder: real copies, a readme, never overwriting an earlier export.
 	const dest = path.join(dir, 'exports')

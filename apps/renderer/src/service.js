@@ -377,21 +377,24 @@ export async function startService({ configPath = defaultConfigPath(), port, hoo
 			async (req, url, body) => {
 				const paths = Array.isArray(body.paths) ? body.paths.filter((p) => typeof p === 'string').slice(0, 2000) : null
 				if (!paths) throw new HttpError(400, 'Missing "paths"')
-				const dirs = new Set()
+				// Only revisions in the jobs folders this computer is set up for (NEXIS included): the
+				// paths come from a project someone may have handed over, and touching a file on any
+				// other server would send the user's Windows credentials there (security-test.md,
+				// section 5: older than 1.3.0). The cleanup only looks at these folders anyway.
+				const config = await getConfig()
+				const keyOf = (p) => (process.platform === 'win32' ? p.toLowerCase() : p)
+				const roots = new Map(jobsRootsOf(config).map((r) => [keyOf(r.root), r.root]))
+				const dirs = new Map() // revision folder -> its jobs folder
 				for (const p of paths) {
 					const dir = revisionDirOf(p)
-					if (dir) dirs.add(dir)
+					const root = dir && roots.get(keyOf(path.resolve(path.dirname(path.dirname(dir)))))
+					if (root) dirs.set(dir, root)
 				}
 				let marked = 0
-				for (const dir of dirs) if (await markRevisionUsed(dir)) marked++
-				// Archived revisions an open project uses are rendered again right away (only in the
-				// jobs folders this computer is set up for: the paths come from a request).
-				const config = await getConfig()
-				const roots = new Set(jobsRootsOf(config).map((r) => r.root))
+				for (const dir of dirs.keys()) if (await markRevisionUsed(dir)) marked++
+				// Archived revisions an open project uses are rendered again right away.
 				const restoring = []
-				for (const dir of dirs) {
-					const root = path.resolve(path.dirname(path.dirname(dir)))
-					if (!roots.has(root)) continue
+				for (const [dir, root] of dirs) {
 					const store = new JobStore(root)
 					const jobId = path.basename(path.dirname(dir))
 					const revision = path.basename(dir)
