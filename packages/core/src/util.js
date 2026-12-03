@@ -38,11 +38,25 @@ export function sha256(buf) {
 	return crypto.createHash('sha256').update(buf).digest('hex')
 }
 
-/** Write a file atomically (temp file + rename) so readers never see partial content. */
-export async function writeFileAtomic(file, content) {
+/**
+ * Write a file atomically (temp file + rename) so readers never see partial content.
+ * mode: e.g. 0o600 for a file only its owner may read (Linux and macOS; ignored on Windows).
+ */
+export async function writeFileAtomic(file, content, { mode } = {}) {
 	const tmp = path.join(path.dirname(file), `.${path.basename(file)}.${process.pid}.${Date.now()}.tmp`)
-	await fs.writeFile(tmp, content)
+	await fs.writeFile(tmp, content, mode === undefined ? undefined : { mode })
 	await renameRetry(tmp, file)
+}
+
+/**
+ * The folder for the user's config and service.json (with the service token): only its owner may
+ * enter it on Linux and macOS, where 127.0.0.1 is shared by every login (security-test.md R6).
+ * Created 0700; an existing folder of ours ("ograf-nle", e.g. made 0755 by an older version) is
+ * tightened. Windows: %APPDATA% is private already; nothing to do.
+ */
+export async function makePrivateDir(dir, { platform = process.platform } = {}) {
+	await fs.mkdir(dir, { recursive: true, mode: 0o700 })
+	if (platform !== 'win32' && path.basename(dir) === 'ograf-nle') await fs.chmod(dir, 0o700).catch(() => {})
 }
 
 /** fs.rename with retries: Windows/SMB can transiently fail with EPERM/EBUSY when a reader has the file open. */

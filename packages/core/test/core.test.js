@@ -37,6 +37,8 @@ import {
 	moveSavedLocally,
 	refreshOfflineCopies,
 	offlineCopyDir,
+	writeFileAtomic,
+	makePrivateDir,
 } from '../src/index.js'
 
 const tmp = () => fs.mkdtemp(path.join(os.tmpdir(), 'ograf-core-'))
@@ -611,4 +613,29 @@ test('weaveFields interleaves rows by field order', () => {
 	}
 	assert.deepEqual(rowVals(weaveFields(mk(10), mk(200), 'upper')), [10, 200, 10, 200])
 	assert.deepEqual(rowVals(weaveFields(mk(10), mk(200), 'lower')), [200, 10, 200, 10])
+})
+
+// security-test.md R6: on Linux and macOS the config folder (with service.json and its token) is
+// for its owner only. Windows ignores the modes (%APPDATA% is private already).
+test('security: config folder 0700 and private files 0600 (Linux, macOS)', async () => {
+	const base = await tmp()
+	try {
+		const own = path.join(base, 'cfg', 'ograf-nle')
+		await makePrivateDir(own)
+		await writeFileAtomic(path.join(own, 'service.json'), '{}', { mode: 0o600 })
+		const other = path.join(base, 'other')
+		await fs.mkdir(other, { mode: 0o755 })
+		await makePrivateDir(other) // not ours by name: an existing folder is left as it is
+		if (process.platform === 'win32') return
+		const mode = async (p) => (await fs.stat(p)).mode & 0o777
+		assert.equal(await mode(own), 0o700)
+		assert.equal(await mode(path.join(own, 'service.json')), 0o600)
+		// An "ograf-nle" folder made 0755 by an older version is tightened
+		await fs.chmod(own, 0o755)
+		await makePrivateDir(own)
+		assert.equal(await mode(own), 0o700)
+		assert.equal(await mode(other), 0o755)
+	} finally {
+		await fs.rm(base, { recursive: true, force: true })
+	}
 })
