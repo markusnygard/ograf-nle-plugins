@@ -118,5 +118,84 @@ class Run(unittest.TestCase):
         self.assertIn("aren't checked", text)
 
 
+class Trust(unittest.TestCase):
+    """security-test.md R7: only the renderer that wrote service.json gets the token."""
+
+    def setUp(self):
+        import tempfile
+
+        self.tmp = tempfile.TemporaryDirectory()
+        with open(os.path.join(self.tmp.name, "service.json"), "w", encoding="utf-8") as f:
+            f.write('{"port": 47999, "pid": 4242, "token": "t"}')
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def client(self, health, running=lambda pid: pid == 4242):
+        import io
+        import json
+
+        def opener(req, data=None, timeout=None):
+            return io.BytesIO(json.dumps(health).encode("utf-8"))
+
+        return m.Client(folder=self.tmp.name, opener=opener, running=running)
+
+    def test_the_renderer_itself(self):
+        c = self.client({"ok": True, "pid": 4242})
+        c.connect()
+        self.assertEqual((c.base, c.token), ("http://127.0.0.1:47999", "t"))
+
+    def test_others_on_the_port_are_refused(self):
+        for health, running in (
+            ({"ok": True}, lambda pid: True),  # no pid in the reply
+            ({"ok": True, "pid": 1}, lambda pid: True),  # another pid
+            ({"ok": True, "pid": 4242}, lambda pid: False),  # the pid of a renderer that is gone
+            (["not", "a", "dict"], lambda pid: True),
+        ):
+            c = self.client(health, running)
+            with self.assertRaises(m.ServiceError, msg=repr(health)):
+                c.connect()
+            self.assertIsNone(c.token)
+
+    def test_process_running(self):
+        self.assertTrue(m.process_running(os.getpid()))
+        self.assertFalse(m.process_running(None))
+        self.assertFalse(m.process_running("x"))
+        self.assertFalse(m.process_running(0))
+
+    def test_no_redirects(self):
+        import http.server
+        import threading
+
+        seen = []
+
+        class H(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                seen.append((self.path, self.headers.get("X-Ograf-Token")))
+                if self.path.startswith("/api/x"):
+                    self.send_response(302)
+                    self.send_header("Location", "/elsewhere")
+                    self.end_headers()
+                else:
+                    self.send_response(200)
+                    self.end_headers()
+                    self.wfile.write(b"{}")
+
+            def log_message(self, *a):
+                pass
+
+        srv = http.server.HTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            c = m.Client(folder=self.tmp.name)
+            c.base, c.token = "http://127.0.0.1:%d" % srv.server_port, "secret"
+            with self.assertRaises(m.ServiceError):
+                c.api("GET", "/api/x")
+            self.assertEqual([p for p, _ in seen], ["/api/x"], "the redirect is not followed")
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+
 if __name__ == "__main__":
     unittest.main()

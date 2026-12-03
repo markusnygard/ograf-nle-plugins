@@ -83,14 +83,58 @@ def config_dir():
     return os.path.join(os.path.expanduser("~"), ".config", "ograf-nle")
 
 
+def process_running(pid):
+    """Is a process with this pid running, as this user? (Windows: running at all.)"""
+    try:
+        pid = int(pid)
+    except (TypeError, ValueError):
+        return False
+    if pid <= 0:
+        return False
+    if sys.platform == "win32":
+        import ctypes
+
+        k = ctypes.windll.kernel32
+        k.OpenProcess.restype = ctypes.c_void_p
+        k.OpenProcess.argtypes = [ctypes.c_ulong, ctypes.c_int, ctypes.c_ulong]
+        k.GetExitCodeProcess.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_ulong)]
+        k.CloseHandle.argtypes = [ctypes.c_void_p]
+        h = k.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h:
+            return False
+        try:
+            code = ctypes.c_ulong()
+            return bool(k.GetExitCodeProcess(h, ctypes.byref(code))) and code.value == 259  # STILL_ACTIVE
+        finally:
+            k.CloseHandle(h)
+    try:
+        os.kill(pid, 0)
+    except OSError:  # gone, or another user's process (PermissionError): not our renderer
+        return False
+    return True
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """A redirect is an error: the token header must never go anywhere but the renderer."""
+
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+def default_opener():
+    # No proxy either: the renderer is on 127.0.0.1.
+    return urllib.request.build_opener(_NoRedirect, urllib.request.ProxyHandler({})).open
+
+
 class Client(object):
     """The OGraf renderer's localhost service (docs/design.md, section 4.4)."""
 
-    def __init__(self, folder=None, opener=None):
+    def __init__(self, folder=None, opener=None, running=process_running):
         self.folder = folder or config_dir()
         self.base = None
         self.token = None
-        self._open = opener or urllib.request.urlopen
+        self._open = opener or default_opener()
+        self._running = running
 
     def _info(self):
         path = os.path.join(self.folder, "service.json")
@@ -110,8 +154,11 @@ class Client(object):
                 health = json.loads(res.read().decode("utf-8"))
         except Exception as e:
             raise ServiceError("The OGraf renderer did not answer (%s)." % e)
-        # A killed renderer leaves its service.json behind: only trust the token of the process that answers.
-        if health.get("pid") and info.get("pid") and health["pid"] != info["pid"]:
+        # A killed renderer leaves its service.json behind, and another program may then answer on its
+        # port: trust it only when it names the pid in service.json and that process runs (the
+        # Media Composer effect's rule, security-test.md V12 and R7).
+        pid = info.get("pid")
+        if not (isinstance(health, dict) and pid and health.get("pid") == pid and self._running(pid)):
             raise ServiceError("The OGraf renderer is still starting.")
         self.base, self.token = url, info.get("token")
 
@@ -285,6 +332,8 @@ def main():
         text = run(res, pack_file=sys.argv[1] if len(sys.argv) > 1 and sys.argv[1].endswith(".spxpack") else None)
     except (ServiceError, RuntimeError, ValueError) as e:
         text = "OGraf SPX import stopped: %s" % e
+    except (KeyError, TypeError, AttributeError) as e:  # e.g. a reply that isn't what the renderer sends
+        text = "OGraf SPX import stopped: unexpected error (%s: %s)." % (type(e).__name__, e)
     show_report(text)
 
 
