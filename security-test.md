@@ -518,7 +518,7 @@ The audit covered every change between the fixed code of section 4 and the relea
 
 | ID | Severity | Finding | Verified |
 |---|---|---|---|
-| R1 | Medium | The Media Composer installer's ACL commands follow junctions inside a folder a normal user created in advance | `icacls` test (junction followed), code |
+| R1 | Medium | The Media Composer installer's ACL commands on `C:\ProgramData\OGraf NLE` follow junctions inside it, if a normal user created the folder in advance | `icacls` test (junction followed), code |
 | R2 | Low | The Resolve title export can copy a whole jobs folder into the user's profile | Reproduced (temp folders) |
 | R3 | Low | Archiving follows a junction in place of a revision folder and deletes frames outside the jobs folder | Reproduced (temp folders) |
 | R4 | Low | A restore trusts the frame counts in `render.json`, and Premiere starts restores automatically | Code |
@@ -539,15 +539,13 @@ The audit covered every change between the fixed code of section 4 and the relea
   * The V3 fix removes a link that stands in place of the folder itself, but not a junction *inside* it.
   * Tested 2026-12-03 on throwaway folders: `icacls /setowner /T` and `/reset /T` walk through a child junction. A file behind it lost its explicit ACL and inherited its real parent's.
   * So the installer, running as admin, takes ownership of and resets the ACLs of files a normal user points it at, for example another program's files that are locked down with explicit ACLs.
-  * Not tested: whether Inno Setup's `Permissions: users-modify` on an existing jobs folder spreads through a child junction.
+  * The jobs folder is not affected: Inno Setup's `Permissions: users-modify`, like a plain `icacls /grant` without `/T`, stops at a child junction. Only the junction object gets the entry; tested with a throwaway installer.
 * **Exploit scenario:**
   1. Before an install, a normal user creates `C:\ProgramData\OGraf NLE\j` as a junction to a folder whose files have tighter ACLs than their parent.
   2. The admin installs.
   3. Those files now carry their parent's inherited ACL and are owned by Administrators.
 * **Remediation:**
-  * Never recurse into a folder another user may have built. If the folder exists, move it aside, create it fresh, and run `icacls` without `/T`; it only holds `config.json`, which is rewritten anyway.
-  * Refuse an existing jobs folder that contains reparse points or isn't owned by Administrators or SYSTEM.
-  * Keep the protected ProgramData folder on uninstall.
+  * Never recurse into a folder another user may have built: run `icacls` on the folder itself, without `/T`. Its new ACL reaches its own children by inheritance, which stops at junctions. The folder only holds `config.json`, which is rewritten anyway.
 
 #### [Severity: Low] – The Resolve title export can copy a whole jobs folder (CWE-400, CWE-73)
 * **Location:** `apps/renderer/src/resolve-titles.js`, `exportResolveTitles` and `copyTemplate`, called from `POST /api/rundowns/:id/resolve-titles` and the `resolve-titles` CLI command.
