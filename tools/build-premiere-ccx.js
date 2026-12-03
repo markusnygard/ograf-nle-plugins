@@ -16,6 +16,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
+import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -24,15 +25,38 @@ const PANEL = path.join(ROOT, 'plugins', 'premiere-uxp')
 /** What goes into the package, relative to the panel folder. Tests, Node files and docs stay out. */
 export const EXCLUDE = /^(test\/|node_modules\/|package\.json$|README\.md$)|(^|\/)\.|\.log$/
 
-export function panelFiles(dir = PANEL, base = '') {
+/**
+ * The files git tracks in a folder (relative, "/"-separated), or null outside a git checkout.
+ * A file that is only in the working tree (a stray log, a local test file) never ships.
+ */
+export function trackedFiles(dir = PANEL) {
+	try {
+		const out = execFileSync('git', ['ls-files', '-z', '--', '.'], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+		return new Set(out.split('\0').filter(Boolean))
+	} catch {
+		return null
+	}
+}
+
+function walk(dir, base) {
 	const out = []
 	for (const e of fs.readdirSync(path.join(dir, base), { withFileTypes: true })) {
 		const rel = base ? `${base}/${e.name}` : e.name
 		if (EXCLUDE.test(e.isDirectory() ? `${rel}/` : rel)) continue
-		if (e.isDirectory()) out.push(...panelFiles(dir, rel))
+		if (e.isDirectory()) out.push(...walk(dir, rel))
 		else if (e.isFile()) out.push(rel)
 	}
-	return out.sort()
+	return out
+}
+
+/** The panel's files for the package: tracked by git (when in a checkout), minus EXCLUDE. */
+export function panelFiles(dir = PANEL, { tracked = trackedFiles(dir) } = {}) {
+	const files = walk(dir, '')
+	if (!tracked) {
+		process.emitWarning(`${dir} is not in a git checkout: packaging every file found there`)
+		return files.sort()
+	}
+	return files.filter((f) => tracked.has(f)).sort()
 }
 
 /** A zip archive (deflate, UTF-8 names, fixed timestamps so the same input gives the same bytes). */
