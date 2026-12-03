@@ -273,8 +273,10 @@ export class JobStore {
 
 	// ---------------------------------------------------------------- archive and restore
 
+	/** A regular file only: a folder or link called "archived" isn't the marker (the Media Composer effect agrees). */
 	async isArchived(id, name) {
-		return (await mtime(path.join(this.jobDir(id), name, ARCHIVED_FILE))) > 0
+		const st = await fs.lstat(path.join(this.jobDir(id), name, ARCHIVED_FILE)).catch(() => null)
+		return !!st?.isFile()
 	}
 
 	/**

@@ -540,6 +540,10 @@ test('job store: archive a revision (frames go, render.json stays), restore it i
 	assert.ok((await store.usage(jobId, { sizeCache: cache })).bytes < 1000, 'counted again after archiving')
 	await assert.rejects(store.archiveRevision(jobId, 'rev-9999'))
 	await assert.rejects(store.archiveRevision(jobId, '../evil'), /Invalid revision/)
+	// A folder called "archived" is not the marker (security-test.md R8: the effect agrees)
+	await fs.rm(path.join(rev, 'archived'))
+	await fs.mkdir(path.join(rev, 'archived'))
+	assert.equal(await store.isArchived(jobId, 'rev-0001'), false)
 })
 
 // security-test.md R3: a junction planted in a shared jobs folder, in place of a revision or a job
