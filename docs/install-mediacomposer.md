@@ -3,9 +3,9 @@ SPDX-FileCopyrightText: 2026 Yle
 SPDX-License-Identifier: CC-BY-4.0
 -->
 
-# Installing OGraf for Media Composer (Windows) (waiting for approval from Avid)
+# Installing OGraf for Media Composer (Windows)
 
-For superusers who set up OGraf graphics on a Media Composer workstation or laptop. This guide covers everything, from download to the first graphic on the timeline. The installer (1.3.0) is not code-signed and comes in two editions (section 1). Finnish version: [install-mediacomposer.fi.md](install-mediacomposer.fi.md).
+For superusers who set up OGraf graphics on a Media Composer workstation or laptop. This guide covers everything, from download to the first graphic on the timeline. The installer (1.3.2) is not code-signed. Finnish version: [install-mediacomposer.fi.md](install-mediacomposer.fi.md).
 
 **Videos (YouTube):** [OGraf in Media Composer](https://youtu.be/c9JgTVN8DS8) · [OGraf Renderer and SPX Packs](https://youtu.be/YokLnq-AzaQ)
 
@@ -24,9 +24,8 @@ You need:
 
 1. Windows 10 or 11, 64-bit.
 2. Media Composer 25.12 or later.
-3. The installer: download the newest from the [ograf-nle-yle Releases page](https://github.com/markusnygard/ograf-nle-yle/releases) on GitHub (the repository is private until Avid approves sharing the effect: ask Yle for access). Each release lists the file's SHA-256 checksum. There are two editions; they work the same way:
-    - **Yle:** `OGrafNLE-MediaComposer-Yle-Setup-1.3.0.exe` (releases `mc-v…`), for Yle only.
-    - **Partner:** `OGrafNLE-MediaComposer-Partner-Setup-1.3.0.exe` (releases `mc-partner-v…`), for organisations outside Yle. Its renderer uses royalty-free media codecs only: graphics that play video inside them should use WebM (VP8/VP9/AV1); MP4 (H.264) video plays only where the computer's graphics hardware decodes it. Rendering is otherwise the same.
+3. The installer: download `OGrafNLE-MediaComposer-Partner-Setup-<version>.exe` from the newest release on this repository's [Releases page](https://github.com/markusnygard/ograf-nle-plugins/releases). Each release lists the file's SHA-256 checksum. Its renderer uses royalty-free media codecs only: graphics that play video inside them should use WebM (VP8/VP9/AV1); MP4 (H.264) video plays only where the computer's graphics hardware decodes it. Rendering is otherwise not affected.
+    - Inside Yle there is also a Yle edition, `OGrafNLE-MediaComposer-Yle-Setup-<version>.exe`, with full media codecs. It works the same way.
 4. Admin rights on the computer.
 5. If the computer uses NEXIS: the paths of the OGraf workspaces, for example `\\nexis\OGrafJobs` (rendered graphics) and `\\nexis\OGrafLibrary` (the graphics library). Use the same workspaces on every workstation, so sequences open everywhere.
 
@@ -115,10 +114,10 @@ This removes the renderer, the effect and the machine settings. It keeps what be
 ## 7. For IT: silent install
 
 ```
-OGrafNLE-MediaComposer-Yle-Setup-1.3.0.exe /VERYSILENT /JOBS="\\nexis\OGrafJobs" /GRAPHICS="\\nexis\OGrafLibrary"
+OGrafNLE-MediaComposer-Partner-Setup-1.3.2.exe /VERYSILENT /JOBS="\\nexis\OGrafJobs" /GRAPHICS="\\nexis\OGrafLibrary"
 ```
 
-The partner edition takes the same options (`OGrafNLE-MediaComposer-Partner-Setup-1.3.0.exe`). Leave out `/JOBS` and `/GRAPHICS` for a computer without NEXIS. Without NEXIS, `/LOCALJOBS="D:\OGrafJobs"` sets the folder for rendered graphics (default `C:\OGraf\Jobs`). Media Composer must be closed. Uninstall silently with `"C:\Program Files\OGraf NLE\unins000.exe" /VERYSILENT`.
+The Yle edition takes the same options. Leave out `/JOBS` and `/GRAPHICS` for a computer without NEXIS. Without NEXIS, `/LOCALJOBS="D:\OGrafJobs"` sets the folder for rendered graphics (default `C:\OGraf\Jobs`). Media Composer must be closed. Uninstall silently with `"C:\Program Files\OGraf NLE\unins000.exe" /VERYSILENT`.
 
 ## 8. Settings files
 

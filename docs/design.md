@@ -249,9 +249,9 @@ The panel works like Essential Graphics: it follows the timeline selection. (A U
 
 **Phase 0 risk.** We need to confirm that the current UXP API supports importing numbered stills, setting the field order, relinking or replacing media for image sequences, and storing custom metadata. **Fallback:** a C++ Premiere Importer plugin that opens a small `.ogrjob` file as a clip and serves frames from `current`. That gives the same live re-edit behaviour as Avid, but needs Windows and macOS C++ builds.
 
-## 6. Media Composer effect (waiting for approval from Avid)
+## 6. Media Composer effect
 
-The effect's source (`plugins/avid-avx`) and the Media Composer installer are in the private repository [ograf-nle-yle](https://github.com/markusnygard/ograf-nle-yle) until Avid approves sharing the compiled effect. This section documents the design.
+The effect's source (`plugins/avid-avx`) and the Media Composer installer build are in the private repository [ograf-nle-yle](https://github.com/markusnygard/ograf-nle-yle). The installer is published in this repository's releases. This section documents the design.
 
 AVX2 plugin, Windows.
 
