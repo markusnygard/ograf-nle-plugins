@@ -5,9 +5,11 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # Security test: OGraf NLE
 
-Date: 2026-11-19 · Code audited: Media Composer 0.1.12 and the renderer of that time
+Date: 2026-11-19 · Code audited: Media Composer 0.1.12 and the renderer of that time · Re-audit of the changes up to 1.3.2: 2026-12-03 ([section 5](#5-re-audit-of-the-changes-up-to-132-2026-12-03))
 
-**Status: all twelve findings (V1–V12) are fixed**, since Media Composer 0.1.13 and every renderer release after it. The live tests were run again against the fixed code. See [section 4](#4-fixes-and-re-test). The report below describes the code as it was before the fixes.
+**Status: all twelve findings (V1–V12) are fixed**, since Media Composer 0.1.13 and every renderer release after it. The live tests were run again against the fixed code. See [section 4](#4-fixes-and-re-test). Sections 1–4 describe the code as it was before the fixes.
+
+**Re-audit 2026-12-03: nine new findings (R1–R9), one Medium and eight Low, not yet fixed.** None of them reopens V1–V12, and the V1–V12 fixes are still in place. See [section 5](#5-re-audit-of-the-changes-up-to-132-2026-12-03).
 
 ## 1. The prompt
 
@@ -480,4 +482,211 @@ Fixed on branch `security/fix-findings` (2026-11-19). The live tests T1–T8 wer
 * **Computers with only the standalone renderer installer** don't get the ProgramData protection (that installer doesn't write a machine config). The renderer still reads `C:\ProgramData\OGraf NLE\config.json` if someone creates it: roots and libraries only (no commands since V3), but another user could add a library for everyone.
 * **Installer timing:** the jobs folder is checked on the wizard page and the permissions are set a moment later during install; a link created in between is not caught.
 * **CSP for graphics:** the preview runtime still has no CSP, so a graphic can load and send data to the internet. Many real graphics load web fonts or images, so a strict CSP needs a decision on what graphics may load.
-* **Tested outside the NLEs only:** the effect changes were built and checked with unit checks and the smoke tool, not yet in Media Composer; the Premiere panel was not changed.
+* **Tested outside the NLEs only:** the effect changes were built and checked with unit checks and the smoke tool, not yet in Media Composer; the Premiere panel was not changed. *(Done since: every Media Composer release from 0.1.13 to 1.3.2 was tested in Media Composer.)*
+
+## 5. Re-audit of the changes up to 1.3.2 (2026-12-03)
+
+### Scope and method
+
+The audit covered every change between the fixed code of section 4 and the released 1.3.2, in both repositories. It used the same threat model (section 2) and the same audit prompt (section 1).
+
+| Part | What is new or changed |
+|---|---|
+| Renderer and core | Archiving and restoring unused graphics, revision cleanup, the *Disk usage* window and its API, removing SPX rundowns, Resolve title export, the SPX file dialog for Resolve, new CLI commands |
+| Media Composer effect | Asking the renderer to restore an archived graphic, and waiting for it while rendering |
+| Media Composer installer | The local jobs folder page, `/LOCALJOBS=`, editions, closing the renderer |
+| Premiere | Panel flows (rundown removal, restore polling), the new per-user setup, the `.ccx` builder |
+| DaVinci Resolve | `OGraf_SPX_Import.py` (new) and the renderer endpoints it uses |
+| Linux and macOS | `build-renderer.sh`, `after-pack.cjs`, the electron-builder settings, the *Renderer packages* workflow |
+
+**Method:**
+1. Three parallel code reviews (renderer and core; effect and installers; Resolve, Premiere and packaging), with taint analysis from source to sink.
+2. Every finding was checked again in the code.
+3. Reproductions:
+   * R2 and R3 were reproduced against the real modules, with scripts that used temporary folders only.
+   * R1's precondition was tested with `icacls` on throwaway folders.
+   * R6 was checked on an Ubuntu 22.04 test computer.
+4. The regression tests were run again: 205 unit tests, and the 16 service tests including the security test from section 4. All pass.
+
+**Overall:**
+* The service is still closed to web pages and graphics. Every new endpoint goes through the token and Host checks, and none accepts plain, network or `..` paths.
+* The new risks come from **files in shared jobs folders** that another user or a NEXIS writer can plant (R2–R4, R8), and from the **installers following links** (R1, R9).
+* No memory-safety bug was found in the new C++ code.
+* The Resolve import writes no Fusion `.setting` or Lua files, only JSON manifests, so SPX texts can't inject code.
+
+### Findings at a glance
+
+| ID | Severity | Finding | Verified |
+|---|---|---|---|
+| R1 | Medium | The Media Composer installer's ACL commands follow junctions inside a folder a normal user created in advance | `icacls` test (junction followed), code |
+| R2 | Low | The Resolve title export can copy a whole jobs folder into the user's profile | Reproduced (temp folders) |
+| R3 | Low | Archiving follows a junction in place of a revision folder and deletes frames outside the jobs folder | Reproduced (temp folders) |
+| R4 | Low | A restore trusts the frame counts in `render.json`, and Premiere starts restores automatically | Code |
+| R5 | Low | The Resolve title export copies symbolic links from a graphic folder | Code, Node's documented behaviour |
+| R6 | Low | On Linux, `service.json` (with the service token) is created readable by everyone | Checked on Ubuntu 22.04 |
+| R7 | Low | The Resolve script trusts a renderer reply without a pid (the V12 rule is missing there) | Code |
+| R8 | Low | A planted `archived` marker makes *Render effect* in Media Composer wait minutes for every frame | Code |
+| R9 | Low | The jobs folder refusal list (V7) misses other spellings of the same path | Code |
+
+### Results
+
+#### [Severity: Medium] – The installer's ACL commands follow junctions inside a pre-created folder (CWE-59, CWE-732)
+* **Location:** the Media Composer installer (`OGrafNLE-MediaComposer.iss`):
+  * `ProtectMachineConfigDir`: `icacls "<dir>" /setowner *S-1-5-32-544 /T` and `icacls "<dir>" /reset /T` on `C:\ProgramData\OGraf NLE`.
+  * `[Dirs]` gives Users Modify on the local jobs folder.
+* **Technical analysis:**
+  * A normal user may create `C:\ProgramData\OGraf NLE` before the first install, or again after an uninstall, which deletes the folder. They may also create `C:\OGraf\Jobs`.
+  * The V3 fix removes a link that stands in place of the folder itself, but not a junction *inside* it.
+  * Tested 2026-12-03 on throwaway folders: `icacls /setowner /T` and `/reset /T` walk through a child junction. A file behind it lost its explicit ACL and inherited its real parent's.
+  * So the installer, running as admin, takes ownership of and resets the ACLs of files a normal user points it at, for example another program's files that are locked down with explicit ACLs.
+  * Not tested: whether Inno Setup's `Permissions: users-modify` on an existing jobs folder spreads through a child junction.
+* **Exploit scenario:**
+  1. Before an install, a normal user creates `C:\ProgramData\OGraf NLE\j` as a junction to a folder whose files have tighter ACLs than their parent.
+  2. The admin installs.
+  3. Those files now carry their parent's inherited ACL and are owned by Administrators.
+* **Remediation:**
+  * Never recurse into a folder another user may have built. If the folder exists, move it aside, create it fresh, and run `icacls` without `/T`; it only holds `config.json`, which is rewritten anyway.
+  * Refuse an existing jobs folder that contains reparse points or isn't owned by Administrators or SYSTEM.
+  * Keep the protected ProgramData folder on uninstall.
+
+#### [Severity: Low] – The Resolve title export can copy a whole jobs folder (CWE-400, CWE-73)
+* **Location:** `apps/renderer/src/resolve-titles.js`, `exportResolveTitles` and `copyTemplate`, called from `POST /api/rundowns/:id/resolve-titles` and the `resolve-titles` CLI command.
+* **Technical analysis:**
+  * The source is an item's graphic ref in `rundown.json`, in a jobs folder others can write.
+  * `resolveConfiguredRef` accepts a bare alias, so `nexis#evil.ograf.json` resolves to the jobs root itself. The manifest only has to exist at the top of that root.
+  * `copyTemplate` then copies the whole root, every job's frames, into the user's Resolve titles folder. There is no size or file limit, and on NEXIS that can be terabytes.
+* **Exploit scenario:** a shared-folder writer changes a rundown's `rundown.json` between the Resolve script's import and its export, or before a later export. A malicious SPX Pack alone can't do it, because the import writes its own refs. Reproduced with temp folders: the export copied a job's frames into the titles folder.
+* **Remediation:**
+  * Require `alias:sub/path` with a non-empty path.
+  * Refs into a jobs root must lie under `rundowns/<this rundown>/templates/`.
+  * Give `copyTemplate` a size and file budget.
+
+#### [Severity: Low] – Archiving follows a junction in place of a revision folder (CWE-59)
+* **Location:** `packages/core/src/jobstore.js`:
+  * `revisions()` matches folder names only.
+  * `archiveRevision` deletes `frames` and `fields` inside the revision folder.
+  * `beginRestore` and `commitRestore` are affected the same way.
+  * Callers: the automatic cleanup (`cleanup.js`, every 6 hours, every jobs root) and `POST /api/jobs/:id/archive`.
+* **Technical analysis:** the same class of bug as V4. A `rev-NNNN` entry that is a junction is followed, so `frames` and `fields` in the junction's target are deleted.
+* **Exploit scenario:**
+  1. User A plants, in `C:\OGraf\Jobs`, an old-looking job whose `rev-0001` is a junction to a revision in user B's own `Documents\OGraf\Jobs`.
+  2. B's renderer archives it and deletes B's frames.
+  * Reproduced with temp folders.
+  * Limits: A must know B's job id, a ULID that A can't list. The frames can usually be restored again.
+* **Remediation:** accept job and revision folders only when they are real folders inside the root (move `realFolderInside` from `service.js` to core), and list only real folders in `revisions()`.
+
+#### [Severity: Low] – A restore trusts the frame counts in `render.json` (CWE-20, CWE-400)
+* **Location:** `apps/renderer/src/render-job.js`, `restoreRevision`: `durationFrames` and `tailFrames` come from `render.json` unchecked. It is triggered by `POST /api/revisions/used`, which the Premiere panel calls for an open project.
+* **Technical analysis:**
+  * The API limits (`MAX_TAIL_FRAMES`, `validateOutput`) are not applied here.
+  * A planted `archived` file plus `render.json` with a huge `tailFrames` or `graphicFrames` makes the restore allocate a huge schedule, or write millions of tail frames until the disk is full.
+  * `job.json` has the same gap on the Media Composer re-render path, which already existed before.
+* **Remediation:** validate both numbers with the API's limits in `restoreRevision` and `renderJob`.
+
+#### [Severity: Low] – The Resolve title export copies symbolic links (CWE-59)
+* **Location:** `resolve-titles.js`, `copyTemplate`: `fs.cp` without `dereference` recreates links.
+* **Technical analysis:**
+  * A symbolic link in a graphic folder (SPX templates live in the jobs folder) is recreated in Resolve's titles folder, pointing anywhere.
+  * Whether Resolve's own OGraf runtime then lets the graphic read the target was not checked.
+  * On Windows, creating symbolic links needs Developer Mode or admin, so this mainly concerns Linux and macOS.
+* **Remediation:** skip links in `copyTemplate`'s filter (`lstat`), the same rule as V4.
+
+#### [Severity: Low] – On Linux, `service.json` is created readable by everyone (CWE-276)
+* **Location:** `apps/renderer/src/service.js` (writing `service.json`) and `packages/core/src/util.js`, `writeFileAtomic`, which writes with no `mode`.
+* **Technical analysis:**
+  * On Linux, `127.0.0.1` is shared by all users, and the token is what protects the API.
+  * With umask 022, `service.json` is 0644.
+  * On the Ubuntu 22.04 test computer, `~/.config` and `~/.config/ograf-nle` are 0700, so other users can't reach it there. It is exposed where `~/.config` is more open, as on some server or custom images.
+  * Windows (`%APPDATA%` ACL) and macOS (`~/Library` is 0700) are not affected.
+* **Remediation:** create the config folder 0700 and write `service.json`, the config and the log 0600.
+
+#### [Severity: Low] – The Resolve script trusts a renderer reply without a pid (CWE-940)
+* **Location:** `plugins/davinci-resolve/OGraf_SPX_Import.py`, `Client.connect`: the pid check is skipped when the health reply has no pid.
+* **Technical analysis:**
+  * After a renderer crash, another local user who binds the port can answer the script.
+  * They get the pack path and can show a made-up import report.
+  * They can't make the script write files: the renderer writes the titles.
+  * The C++ effect has this rule since V12.
+* **Remediation:** require a pid in the reply that matches `service.json` and is running, as in the effect. Don't follow redirects.
+
+#### [Severity: Low] – A planted `archived` marker stalls *Render effect* (CWE-400, CWE-835)
+* **Location:** the Media Composer effect:
+  * `effect.cpp`: the archive wait while rendering.
+  * `store.cpp`: `Store::archived` and the pending check.
+* **Technical analysis:**
+  * While Media Composer renders, every frame of an archived revision waits up to 5 minutes for the restore.
+  * Nothing remembers that a wait already timed out, so the next frame waits again.
+  * A planted `archived` file plus a `rev-NNNN.restore.partial` folder, which blocks the renderer's restore, adds the pending wait and makes it about 10 minutes per frame. Only cancelling in Media Composer ends it.
+  * A renderer crash during a restore leaves the same state for up to a day.
+* **Remediation:**
+  * Keep one give-up deadline per revision across frames, as the trim re-render already does.
+  * Stop waiting when the renderer answers *busy* or *not archived*.
+  * Count `archived` only when it is a regular file.
+
+#### [Severity: Low] – The jobs folder refusal list (V7) misses other spellings (CWE-41, CWE-732)
+* **Location:** `OGrafNLE-MediaComposer.iss`, `IsUnsafeLocalJobsDir`.
+* **Technical analysis:** these gaps let an admin give Users Modify on the renderer or on another profile by mistake:
+  * 8.3 short names (`C:\PROGRA~1\…`) aren't expanded before the comparison.
+  * Only the installing admin's own AppData is refused, not other profiles.
+  * The install folder may be chosen *inside* the jobs folder.
+  * All of these need the admin to type the value, so this is a hardening gap.
+* **Remediation:**
+  * Resolve the long, final path before comparing.
+  * Refuse everything under `C:\Users\` except `C:\Users\Public`.
+  * Refuse an install folder inside the jobs folder, or hide the folder page as the renderer installer does.
+
+### Found again, older than 1.3.0
+
+* **`POST /api/revisions/used` touches network paths** (CWE-918). It existed at the time of the first audit, which missed it.
+  * The media paths the Premiere panel reports from a project go to `fs.utimes` and file writes without the network-path check other request bodies have had since V5.
+  * A handed-over project with a `\\host\…` clip path makes the renderer authenticate to that host. Premiere itself already does when it opens the project, so the extra risk is small.
+  * The automatic restore added in 1.3.0 is correctly limited to configured jobs roots.
+  * Fix: skip network paths, or mark only paths inside configured jobs roots.
+
+### Hardening notes (not findings)
+
+* **CI:** the *Renderer packages* workflow gives the whole run `contents: write`, also while `npm ci` runs install scripts.
+  * Only people with write access can start it (tag push or manual run), so outsiders can't inject.
+  * Fix: give the build `contents: read` and do the upload in its own job, set `persist-credentials: false`, and pass `inputs.version` through `env`.
+* **Disk usage window:** the token stays in the window's address, unlike in the editor. The API doesn't accept it there, but it can end up in a log line.
+* **Archiving on NEXIS** runs from every workstation, each with its own clock and config. One wrong clock or a tiny `archiveAfterDays` archives everyone's idle graphics. They can be restored, but clips stay offline until then.
+* **The `.ccx` builder** packs the working tree, not git, so a stray untracked file would ship.
+* **Tests:** `OGRAF_NLE_CONFIG` doesn't stop the machine config (`C:\ProgramData\OGraf NLE\config.json`) from being merged in. A test service on a computer whose machine config has NEXIS paths would see the real NEXIS jobs folder, and its cleanup could touch it. Tests should also set `OGRAF_NLE_MACHINE_CONFIG` to a temporary file.
+
+### Controls verified as sound
+
+* **Every new endpoint** goes through the token and Host checks:
+  * disk usage, archive, restore, deleting a job or a rundown, Resolve titles;
+  * `?jobs=` goes through `resolveConfiguredRef`;
+  * job ids, revision names and rundown ids are checked.
+* **The automatic restore** runs only in this computer's jobs roots, with configured graphic refs only (`strictRefs`), through the sandboxed capture path.
+* **Deleting** a job, rundown or frames folder that is a junction removes only the link.
+* **The Resolve export:**
+  * writes JSON only;
+  * cleans file and folder names (`safeName`);
+  * replaces only folders it made itself (marker file);
+  * can't be pointed at another titles folder through the API.
+* **The SPX file dialog for Resolve** loads no content, sits behind a token-protected route, and is destroyed after use.
+* **The Disk usage window:** context isolation, sandbox, no Node, strict CSP, all text through `textContent`, confirmation before deleting.
+* **The Media Composer effect:**
+  * `core.cpp`, `service.cpp` and `win.cpp` are unchanged since the fixes.
+  * The V3, V6, V8 and V12 fixes are intact.
+  * The new restore request sends only a checked job id and revision name, to loopback, with the token in a header, rate-limited.
+* **The installers:**
+  * V7 still applies to silent `/LOCALJOBS=`.
+  * `taskkill` is called by absolute path with fixed arguments.
+  * The Premiere setup installs per user, runs Adobe's installer from an admin-only folder, and unpacks to Setup's private temp folder.
+* **Premiere:** the panel's manifest permissions are unchanged.
+* **Linux and macOS:**
+  * the machine config folders need root;
+  * the `.deb` has no custom maintainer scripts;
+  * the `runAsNode` fuse is off;
+  * the codec-free FFmpeg download is checked against Electron's SHA-256 list.
+
+### Still open from section 4
+
+Not made worse by the changes:
+* the shared `C:\OGraf\Jobs` (a precondition for R2–R4 and R8);
+* no CSP for graphics. Since 1.1.0, imported graphics also run inside Resolve's own OGraf runtime, which this audit did not examine;
+* standalone renderer installs without the ProgramData protection;
+* the installer timing gap.
