@@ -356,6 +356,31 @@ test('archive and restore: frames deleted, rendered again identically when an NL
 	assert.equal((await api('DELETE', `/api/jobs/${id}?jobs=jobs`)).status, 404)
 })
 
+// security-test.md R4: frame counts in render.json and job.json (shared jobs folder) get the API's
+// limits before a restore or render plans anything.
+test('security: planted frame counts in render.json and job.json are refused', async () => {
+	const c = await api('POST', '/api/jobs?jobs=jobs', { format: '1080p25', durationFrames: 5, graphic: 'library:lower-third', data: { name: 'Limits' } })
+	const id = c.json.job.jobId
+	const r = await waitTask((await api('POST', `/api/jobs/${id}/render?jobs=jobs`, {})).json.id)
+	const jobDir = path.join(dir, 'jobs', id)
+	assert.equal((await api('POST', `/api/jobs/${id}/archive?jobs=jobs`, {})).status, 200)
+	const infoFile = path.join(jobDir, r.revision, 'render.json')
+	const info = JSON.parse(await fs.readFile(infoFile, 'utf8'))
+	await fs.writeFile(infoFile, JSON.stringify({ ...info, tailFrames: 2_000_000 }))
+	const res = await api('POST', `/api/jobs/${id}/restore?jobs=jobs`, {})
+	assert.equal(res.status, 200, JSON.stringify(res.json))
+	await assert.rejects(waitTask(res.json.taskId), /render\.json: tailFrames must be 0 to 30000/)
+	assert.deepEqual((await fs.readdir(path.join(jobDir, r.revision))).includes('frames'), false, 'nothing rendered')
+
+	const jobFile = path.join(jobDir, 'job.json')
+	await fs.writeFile(jobFile, JSON.stringify({ ...JSON.parse(await fs.readFile(jobFile, 'utf8')), durationFrames: 1e9 }))
+	await assert.rejects(waitTask((await api('POST', `/api/jobs/${id}/render?jobs=jobs&force=1`, {})).json.id), /job\.json: the length must be 1 to 360000/)
+
+	// The API's own limit
+	assert.equal((await api('POST', '/api/jobs?jobs=jobs', { format: '1080p25', durationFrames: 360001, graphic: 'library:lower-third' })).status, 400)
+	await api('DELETE', `/api/jobs/${id}?jobs=jobs`)
+})
+
 test('tail frames: transparent frames after the graphic, not exported, restored by revert', async () => {
 	const c = await api('POST', '/api/jobs?jobs=jobs', { format: '1080p25', durationFrames: 30, tailFrames: 20, graphic: 'library:lower-third', data: { name: 'Tail', title: 'T' } })
 	assert.equal(c.status, 200, JSON.stringify(c.json))

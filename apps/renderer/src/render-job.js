@@ -21,6 +21,23 @@ import {
 import { renderToDir, appendTail } from './capture.js'
 import { detectTiming, planTiming } from './timing.js'
 
+/** A graphic's length: at most 2 hours at 50p. */
+export const MAX_DURATION_FRAMES = 360000
+/** Transparent frames after the graphic (room to drag an NLE clip longer). At most 10 minutes at 50p. */
+export const MAX_TAIL_FRAMES = 30000
+
+/**
+ * The frame counts to render, from job.json or render.json: files in a shared jobs folder that
+ * others may write. Huge numbers would fill memory (the schedule) or the disk (tail frames), so
+ * they get the same limits as the API (security-test.md R4). Throws if out of range.
+ */
+export function checkFrameCounts({ durationFrames, tailFrames }, source) {
+	if (!(Number.isInteger(durationFrames) && durationFrames >= 1 && durationFrames <= MAX_DURATION_FRAMES))
+		throw new Error(`${source}: the length must be 1 to ${MAX_DURATION_FRAMES} frames`)
+	if (tailFrames !== undefined && tailFrames !== null && !(Number.isInteger(tailFrames) && tailFrames >= 0 && tailFrames <= MAX_TAIL_FRAMES))
+		throw new Error(`${source}: tailFrames must be 0 to ${MAX_TAIL_FRAMES}`)
+}
+
 /**
  * strict: the ref comes from a request or a job file (which other people may write): only graphics
  * in configured folders (resolveConfiguredRef). The command-line tool may name any folder.
@@ -54,6 +71,7 @@ export async function restoreRevision({ store, jobId, revision, config, onProgre
 		tailFrames: old.tailFrames > 0 ? old.tailFrames : 0,
 		created: job.created,
 	}
+	checkFrameCounts({ durationFrames: recipe.durationFrames, tailFrames: old.tailFrames }, `${revision}/render.json`)
 	const { graphicDir, manifest } = await loadGraphic(config, old.graphicRef, { projectFile, strict: strictRefs })
 	const timing = planTiming(old.timing)
 	const hash = renderHash(recipe, manifest, timing)
@@ -95,6 +113,7 @@ export async function restoreRevision({ store, jobId, revision, config, onProgre
 export async function renderJob({ store, jobId, config, force = false, onProgress, log, signal, projectFile, strictRefs = false }) {
 	const job = await store.read(jobId)
 	if (!job.graphic?.ref) throw new Error('Job has no graphic selected yet (open it in the editor first)')
+	checkFrameCounts(job, 'job.json')
 	const { graphicDir, manifest } = await loadGraphic(config, job.graphic.ref, { projectFile, strict: strictRefs })
 	if (!graphicSupportsFormat(manifest, job.format, configuredFormats(config, job.graphic.ref))) throw new Error(unsupportedFormatMessage(manifest, job.format))
 	const timing = await detectTiming({ graphicDir, manifest, data: job.data, layout: getFormat(job.format).layout, log })

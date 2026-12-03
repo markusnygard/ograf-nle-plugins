@@ -40,7 +40,7 @@ import { validBackground } from './backgrounds.js'
 import { importRundownFile, listRundowns, findRundown } from './rundowns.js'
 import { exportResolveTitles } from './resolve-titles.js'
 import { scanLibraries } from './library.js'
-import { renderJob, restoreRevision, loadGraphic } from './render-job.js'
+import { renderJob, restoreRevision, loadGraphic, MAX_DURATION_FRAMES, MAX_TAIL_FRAMES } from './render-job.js'
 import { setPlaybackSignal } from './capture.js'
 import { TaskQueue } from './queue.js'
 import { removeOldRenders, diskUsage, lockedNow, jobsRootsOf } from './cleanup.js'
@@ -96,8 +96,6 @@ async function readBody(req, limit = 2 * 1024 * 1024) {
 	}
 }
 
-/** Transparent frames after the graphic (room to drag an NLE clip longer). At most 10 minutes at 50p. */
-const MAX_TAIL_FRAMES = 30000
 const REVISION_RE = /^rev-\d{4,}$/
 
 /**
@@ -145,7 +143,8 @@ function validateOutput({ format, durationFrames }, { partial = false } = {}) {
 		}
 	}
 	if (durationFrames !== undefined || !partial) {
-		if (!(Number.isInteger(durationFrames) && durationFrames > 0)) throw new HttpError(400, 'durationFrames must be a positive integer')
+		if (!(Number.isInteger(durationFrames) && durationFrames > 0 && durationFrames <= MAX_DURATION_FRAMES))
+			throw new HttpError(400, `durationFrames must be an integer from 1 to ${MAX_DURATION_FRAMES}`)
 	}
 }
 
