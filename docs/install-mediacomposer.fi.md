@@ -5,7 +5,7 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # OGrafin asennus Media Composeriin (Windows)
 
-Pääkäyttäjille, jotka ottavat OGraf-grafiikat käyttöön Media Composer -työasemalla tai kannettavalla. Ohje kattaa kaiken latauksesta ensimmäiseen grafiikkaan aikajanalla. Asennusohjelmaa (1.3.2) ei ole koodiallekirjoitettu. English version: [install-mediacomposer.md](install-mediacomposer.md).
+Pääkäyttäjille, jotka ottavat OGraf-grafiikat käyttöön Media Composer -työasemalla tai kannettavalla. Ohje kattaa kaiken latauksesta ensimmäiseen grafiikkaan aikajanalla. Asennusohjelmaa (1.3.3) ei ole koodiallekirjoitettu. English version: [install-mediacomposer.md](install-mediacomposer.md).
 
 **Opetusvideot (YouTube):** [OGraf Media Composerissa](https://youtu.be/c9JgTVN8DS8) · [OGraf Renderer ja SPX Packit](https://youtu.be/YokLnq-AzaQ)
 
@@ -114,7 +114,7 @@ Tämä poistaa rendererin, efektin ja koneen asetukset. Käyttäjille kuuluva j�
 ## 7. IT:lle: hiljainen asennus
 
 ```
-OGrafNLE-MediaComposer-Partner-Setup-1.3.2.exe /VERYSILENT /JOBS="\\nexis\OGrafJobs" /GRAPHICS="\\nexis\OGrafLibrary"
+OGrafNLE-MediaComposer-Partner-Setup-1.3.3.exe /VERYSILENT /JOBS="\\nexis\OGrafJobs" /GRAPHICS="\\nexis\OGrafLibrary"
 ```
 
 Yle-versio ottaa samat valitsimet. Jätä `/JOBS` ja `/GRAPHICS` pois koneelta, jossa ei ole NEXISiä. Ilman NEXISiä `/LOCALJOBS="D:\OGrafJobs"` asettaa renderöityjen grafiikoiden kansion (oletus `C:\OGraf\Jobs`). Media Composerin pitää olla suljettuna. Hiljainen poisto: `"C:\Program Files\OGraf NLE\unins000.exe" /VERYSILENT`.
