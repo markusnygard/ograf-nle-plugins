@@ -17,7 +17,7 @@ B=$(jget url); T=$(jget token)
 
 JOB=$(curl -s -H "X-Ograf-Token: $T" -H 'Content-Type: application/json' -d '{"format":"1080i50","durationFrames":200}' "$B/api/jobs?jobs=jobs" | node -p "JSON.parse(require('fs').readFileSync(0)).job.jobId")
 echo "job $JOB"
-OGRAF_NLE_CONFIG="$CFG_DIR/config.json" node "$ROOT/apps/renderer/bin/ograf-render.js" edit --jobs jobs --job "$JOB" --duration 250 --format 1080i50 --keep-open >/dev/null
+OGRAF_NLE_CONFIG="$CFG_DIR/config.json" OGRAF_NLE_MACHINE_CONFIG="$CFG_DIR/no-machine-config.json" node "$ROOT/apps/renderer/bin/ograf-render.js" edit --jobs jobs --job "$JOB" --duration 250 --format 1080i50 --keep-open >/dev/null
 
 ev() { node -e "process.stdout.write(JSON.stringify({js:process.argv[1]}))" "$1" | curl -s -X POST -H "X-Ograf-Token: $T" -H 'Content-Type: application/json' --data-binary @- "$B/api/debug/editor-eval?job=$JOB" | node -p "JSON.parse(require('fs').readFileSync(0)).result"; }
 shot() { curl -s -H "X-Ograf-Token: $T" "$B/api/debug/editor-screenshot?job=$JOB" | node -e "const o=JSON.parse(require('fs').readFileSync(0));require('fs').writeFileSync(process.argv[1],Buffer.from(o.png,'base64'))" "$1"; echo "screenshot $1"; }

@@ -34,7 +34,7 @@ before(async () => {
 	}
 	await fs.writeFile(path.join(dir, 'config.json'), JSON.stringify(config))
 	proc = spawn(process.execPath, [LAUNCHER, 'serve', ...(process.env.TEST_DEBUG ? ['--verbose'] : [])], {
-		env: { ...process.env, OGRAF_NLE_CONFIG: path.join(dir, 'config.json'), OGRAF_DEBUG: '1' }, // debug routes: editor-eval
+		env: { ...process.env, OGRAF_NLE_CONFIG: path.join(dir, 'config.json'), OGRAF_NLE_MACHINE_CONFIG: path.join(dir, 'no-machine-config.json'), OGRAF_DEBUG: '1' }, // debug routes: editor-eval
 		stdio: ['ignore', 'pipe', 'pipe'],
 	})
 	// Always drain: a full stderr pipe would block the service on its next write.
@@ -421,7 +421,7 @@ test('tail frames: transparent frames after the graphic, not exported, restored 
 test('starting the app with no arguments opens a new graphic', async () => {
 	const before = new Set(await fs.readdir(path.join(dir, 'jobs')))
 	const second = spawn(process.execPath, [LAUNCHER], {
-		env: { ...process.env, OGRAF_NLE_CONFIG: path.join(dir, 'config.json') },
+		env: { ...process.env, OGRAF_NLE_CONFIG: path.join(dir, 'config.json'), OGRAF_NLE_MACHINE_CONFIG: path.join(dir, 'no-machine-config.json') },
 		stdio: ['ignore', 'pipe', 'pipe'],
 	})
 	let out = ''
