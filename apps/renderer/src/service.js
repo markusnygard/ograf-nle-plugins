@@ -819,7 +819,7 @@ export async function startService({ configPath = defaultConfigPath(), port, hoo
 				const seconds = body.seconds === undefined ? undefined : Number(body.seconds)
 				if (seconds !== undefined && !(Number.isInteger(seconds) && seconds >= 1 && seconds <= 3600)) throw new HttpError(400, '"seconds" must be 1-3600')
 				try {
-					return await exportResolveTitles({ config, rundown: found.rundown, format: body.format || undefined, seconds, ctx: ctxOf(url) })
+					return await exportResolveTitles({ config, rundown: found.rundown, rundownRoot: found.store.root, format: body.format || undefined, seconds, ctx: ctxOf(url) })
 				} catch (e) {
 					throw new HttpError(409, e.message)
 				}

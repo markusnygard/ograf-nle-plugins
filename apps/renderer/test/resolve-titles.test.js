@@ -129,6 +129,47 @@ test('graphics made one per folder (manifest.ograf.json + graphic.mjs) don\'t cl
 	assert.ok(!(await fs.readdir(path.join(r.dir, 'Score'))).includes('manifest.ograf.json'))
 })
 
+// security-test.md R2 and R5: a changed rundown.json must not copy a jobs folder, the copy has a
+// budget, and links in a template folder aren't copied.
+test('security: only the rundown\'s own templates from a jobs folder, a copy budget, no links', async () => {
+	const jobs = path.join(dir, 'jobs')
+	const id = 'spx-sec-01'
+	const tpl = path.join(jobs, 'rundowns', id, 'templates', 'Pack')
+	await fs.mkdir(tpl, { recursive: true })
+	await fs.writeFile(path.join(tpl, 'B.ograf.json'), JSON.stringify(manifestB))
+	await fs.writeFile(path.join(tpl, 'B.mjs'), 'export default class {}')
+	// A link to a folder outside (a junction: needs no rights on Windows).
+	const outside = path.join(dir, 'outside')
+	await fs.mkdir(outside, { recursive: true })
+	await fs.writeFile(path.join(outside, 'secret.txt'), 'SECRET')
+	await fs.symlink(outside, path.join(tpl, 'linked'), 'junction')
+	// What an attacker plants: a manifest at the top of the jobs folder, next to a job's frames.
+	await fs.writeFile(path.join(jobs, 'evil.ograf.json'), JSON.stringify(manifestB))
+	await fs.mkdir(path.join(jobs, '01JOBJOBJOBJOBJOBJOBJOBJOB', 'rev-0001', 'frames'), { recursive: true })
+	await fs.writeFile(path.join(jobs, '01JOBJOBJOBJOBJOBJOBJOBJOB', 'rev-0001', 'frames', '000000.png'), 'png')
+
+	const cfg = { roots: { jobs, lib: path.join(dir, 'lib') } }
+	const item = (n, ref) => ({ itemId: String(n), index: n, name: `I${n}`, graphic: { ref }, data: {}, warnings: [] })
+	const rd = { id, title: 'sec / 01', source: { project: 'sec', rundown: '01' }, items: [item(0, `jobs:rundowns/${id}/templates/Pack#B.ograf.json`), item(1, 'jobs:#evil.ograf.json'), item(2, 'jobs#evil.ograf.json')] }
+	const r = await exportResolveTitles({ config: cfg, rundown: rd, rundownRoot: jobs, titlesDir })
+	assert.deepEqual(r.titles.map((t) => t.itemId), ['0'])
+	assert.deepEqual(r.skipped.map((s) => s.itemId), ['1', '2'])
+	for (const s of r.skipped) assert.match(s.why, /not among this rundown's templates/)
+	assert.deepEqual((await fs.readdir(r.dir)).sort(), [MARKER, '01 I0.ograf.json', 'Pack'].sort(), 'no job folder copied')
+	assert.deepEqual(await fs.readdir(path.join(r.dir, 'Pack')), ['B.mjs'], 'the link is not copied')
+
+	// Another rundown's id in rundown.json (or a bad one) doesn't open its templates either.
+	const other = await exportResolveTitles({ config: cfg, rundown: { ...rd, id: '../x', source: { project: 'sec', rundown: '02' } }, rundownRoot: jobs, titlesDir })
+	assert.deepEqual(other.titles, [])
+
+	// Past the budget the item is skipped and its partial copy removed.
+	const small = await exportResolveTitles({ config: cfg, rundown: { ...rd, items: [rd.items[0]], source: { project: 'sec', rundown: '03' } }, rundownRoot: jobs, titlesDir, limits: { bytes: 5, files: 100 } })
+	assert.deepEqual(small.titles, [])
+	assert.match(small.skipped[0].why, /could not be copied: The templates are larger/)
+	assert.equal(small.dir, null)
+	assert.equal(await fs.readdir(path.join(titlesDir, 'OGraf SPX - sec 03')).then((f) => f.length, () => 0), 0)
+})
+
 test('helpers', () => {
 	assert.equal(safeName('a/b: c?. '), 'a b c')
 	assert.equal(safeName(''), 'untitled')
