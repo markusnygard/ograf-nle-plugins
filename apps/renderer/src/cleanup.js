@@ -33,8 +33,9 @@ export async function cleanJobs({
 	if (archiveDays == null) archiveDays = archiveAfterDays(config)
 
 	const total = { jobs: 0, removed: 0, partials: 0, bytes: 0, archived: 0, archivedBytes: 0 }
-	for (const { root } of jobsRootsOf(config, { localOnly, documentsJobs })) {
+	for (const { root, jobsRef } of jobsRootsOf(config, { localOnly, documentsJobs })) {
 		if (!(await isReachable(root))) continue
+		const rootArchiveDays = sharedArchiveDays(archiveDays, jobsRef)
 		let entries
 		try {
 			entries = await fs.readdir(root)
@@ -48,7 +49,7 @@ export async function cleanJobs({
 			if (await lockedNow(jobDir, now)) continue
 			try {
 				const r = await store.cleanRevisions(id, { keepDays, keepPrevious, now, dryRun })
-				const a = await store.archiveIdle(id, { afterDays: archiveDays, now, dryRun })
+				const a = await store.archiveIdle(id, { afterDays: rootArchiveDays, now, dryRun })
 				if (!r.removed.length && !r.partials.length && !a.archived.length) continue
 				total.bytes += r.bytes
 				total.jobs++
@@ -57,7 +58,7 @@ export async function cleanJobs({
 				total.archived += a.archived.length
 				total.archivedBytes += a.bytes
 				if (!dryRun && (r.removed.length || r.partials.length)) log(`[cleanup] ${jobDir}: deleted ${[...r.removed, ...r.partials].join(', ')}`)
-				if (!dryRun && a.archived.length) log(`[cleanup] ${jobDir}: archived ${a.archived.join(', ')} (unused for ${archiveDays} days)`)
+				if (!dryRun && a.archived.length) log(`[cleanup] ${jobDir}: archived ${a.archived.join(', ')} (unused for ${rootArchiveDays} days)`)
 			} catch (e) {
 				log(`[cleanup] ${jobDir}: ${e.message}`)
 			}
@@ -72,6 +73,20 @@ export async function cleanJobs({
 }
 
 export const DEFAULT_ARCHIVE_DAYS = 30
+/** Automatic archiving in a shared jobs folder waits at least this long (see sharedArchiveDays). */
+export const MIN_SHARED_ARCHIVE_DAYS = 7
+
+/**
+ * Days after which a jobs folder's idle graphics are archived automatically. Every workstation
+ * archives the jobs folders it can reach, each with its own config and clock: in a shared one
+ * (NEXIS: anything but this computer's "local" folder and Documents\OGraf\Jobs), one computer's tiny
+ * archiveAfterDays or wrong clock would archive everyone's graphics. There it is at least
+ * MIN_SHARED_ARCHIVE_DAYS (security-test.md, section 5). 0 still means never.
+ */
+export function sharedArchiveDays(archiveDays, jobsRef) {
+	if (!(archiveDays > 0) || jobsRef === 'local') return archiveDays
+	return Math.max(archiveDays, MIN_SHARED_ARCHIVE_DAYS)
+}
 
 /** config.archiveAfterDays: graphics nothing has used for this many days are archived; 0 = never. */
 export function archiveAfterDays(config) {
