@@ -37,7 +37,8 @@ export function createDiskWindow({ service, log = () => {} }) {
 				if (!BrowserWindow.getAllWindows().length) app.dock?.hide()
 			})
 			const q = new URLSearchParams({ token: service.token })
-			win.loadURL(`${service.url}/ui/disk.html?${q}`).catch((e) => log(`[disk] ${e.message}`))
+			// Electron's load errors name the whole address: not the token in the log.
+			win.loadURL(`${service.url}/ui/disk.html?${q}`).catch((e) => log(`[disk] ${String(e.message).replace(/token=[^&\s'")]+/g, 'token=…')}`))
 		},
 	}
 }

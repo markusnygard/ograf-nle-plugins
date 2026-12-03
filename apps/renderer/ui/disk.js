@@ -5,8 +5,19 @@
 // last use. Archive deletes a graphic's frames and keeps what is needed to render them again; a
 // project that uses it gets it back automatically (the NLE reports it, the renderer restores it).
 
+// The token comes in the address once and is taken out of it at once, as in the editor: an address
+// can end up in history and logs (the API accepts the token only in a header).
 const params = new URLSearchParams(location.search)
-const token = params.get('token')
+const token = (() => {
+	let t = params.get('token')
+	try {
+		if (t) sessionStorage.setItem('ograf.token', t)
+		else t = sessionStorage.getItem('ograf.token') // a reload
+	} catch {}
+	params.delete('token')
+	history.replaceState(null, '', `${location.pathname}${params.size ? `?${params}` : ''}`)
+	return t
+})()
 const $ = (id) => document.getElementById(id)
 const DAY = 24 * 3600_000
 
