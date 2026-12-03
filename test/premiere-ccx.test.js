@@ -17,6 +17,17 @@ test('ccx: panel files only, manifest at the root, no tests or Node files', () =
 	assert.deepEqual(files.filter((f) => /^test\/|package\.json|README\.md|node_modules/.test(f)), [])
 })
 
+test('ccx: only files git tracks (a stray file in the panel folder never ships)', () => {
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ograf-ccx-'))
+	try {
+		fs.mkdirSync(path.join(dir, 'assets'))
+		for (const f of ['manifest.json', 'index.html', 'assets/a.png', 'stray-notes.txt', 'assets/local.png']) fs.writeFileSync(path.join(dir, f), 'x')
+		assert.deepEqual(panelFiles(dir, { tracked: new Set(['manifest.json', 'index.html', 'assets/a.png']) }), ['assets/a.png', 'index.html', 'manifest.json'])
+	} finally {
+		fs.rmSync(dir, { recursive: true, force: true })
+	}
+})
+
 test('ccx: zip round-trip', () => {
 	const entries = [
 		{ name: 'a.txt', data: Buffer.from('hello hello hello hello') },
