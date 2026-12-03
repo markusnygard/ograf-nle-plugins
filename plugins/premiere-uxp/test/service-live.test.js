@@ -25,7 +25,7 @@ before(async () => {
 		path.join(dir, 'config.json'),
 		JSON.stringify({ roots: { jobs: path.join(dir, 'jobs'), local: path.join(dir, 'local-jobs'), library: FIXTURES }, defaultJobsRoot: 'jobs', libraryRoot: 'library', servicePort: 0 })
 	)
-	proc = spawn(process.execPath, [LAUNCHER, 'serve'], { env: { ...process.env, OGRAF_NLE_CONFIG: path.join(dir, 'config.json') }, stdio: ['ignore', 'pipe', 'pipe'] })
+	proc = spawn(process.execPath, [LAUNCHER, 'serve'], { env: { ...process.env, OGRAF_NLE_CONFIG: path.join(dir, 'config.json'), OGRAF_NLE_MACHINE_CONFIG: path.join(dir, 'no-machine-config.json') }, stdio: ['ignore', 'pipe', 'pipe'] })
 	proc.stderr.on('data', () => {})
 	await new Promise((resolve, reject) => {
 		let out = ''
