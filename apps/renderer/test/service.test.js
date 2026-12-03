@@ -365,6 +365,38 @@ test('archive and restore: frames deleted, rendered again identically when an NL
 	assert.equal((await api('DELETE', `/api/jobs/${id}?jobs=jobs`)).status, 404)
 })
 
+// security-test.md section 5: one workstation's tiny archiveAfterDays (or wrong clock) must not
+// archive everyone's graphics in a shared jobs folder: there it waits at least 7 days.
+test('cleanup: automatic archiving waits at least 7 days in a shared jobs folder', async () => {
+	const { cleanJobs, sharedArchiveDays } = await import('../src/cleanup.js')
+	const { JobStore } = await import('@ograf-nle/core')
+	assert.deepEqual([sharedArchiveDays(1, 'nexis'), sharedArchiveDays(30, 'nexis'), sharedArchiveDays(0, 'nexis'), sharedArchiveDays(0.001, 'jobs'), sharedArchiveDays(1, 'local')], [7, 30, 0, 7, 1])
+	const DAY = 24 * 3600_000
+	const make = async (root) => {
+		const store = new JobStore(root)
+		const { jobId } = await store.create({ graphic: { ref: 'x' }, format: '1080p25', durationFrames: 5 })
+		const r = await store.beginRevision(jobId)
+		await fs.mkdir(path.join(r.dir, 'frames'))
+		await store.commitRevision(jobId, r.name, { hash: 'h' })
+		return { store, jobId, rev: r.name }
+	}
+	// Folders of their own: the cleanup archives every idle job in them
+	const base = path.join(dir, 'archive-min')
+	const config = { roots: { nexis: path.join(base, 'nexis'), local: path.join(base, 'local') }, jobsRoots: ['nexis', 'local'], defaultJobsRoot: 'nexis' }
+	await fs.mkdir(base, { recursive: true })
+	await fs.writeFile(path.join(base, 'config.json'), JSON.stringify(config))
+	const shared = await make(config.roots.nexis)
+	const local = await make(config.roots.local)
+	const opts = { configPath: path.join(base, 'config.json'), documentsJobs: path.join(base, 'no-documents'), archiveDays: 1 }
+	const archived = async (now) => {
+		await cleanJobs({ ...opts, now })
+		return [await shared.store.isArchived(shared.jobId, shared.rev), await local.store.isArchived(local.jobId, local.rev)]
+	}
+	assert.deepEqual(await archived(Date.now() + 2 * DAY), [false, true], '2 days: only this computer\'s own folder')
+	assert.deepEqual(await archived(Date.now() + 8 * DAY), [true, true], '8 days: the shared one too')
+	await fs.rm(base, { recursive: true, force: true })
+})
+
 // security-test.md R4: frame counts in render.json and job.json (shared jobs folder) get the API's
 // limits before a restore or render plans anything.
 test('security: planted frame counts in render.json and job.json are refused', async () => {
