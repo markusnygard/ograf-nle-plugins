@@ -195,6 +195,7 @@ export async function runCli(argv) {
 			const r = await exportResolveTitles({
 				config,
 				rundown: found.rundown,
+				rundownRoot: found.store.root,
 				format: opts.format || undefined,
 				seconds: opts.seconds ? int(opts.seconds, 'seconds') : undefined,
 				titlesDir: opts.titles ? path.resolve(opts.titles) : undefined,

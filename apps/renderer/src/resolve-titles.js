@@ -14,12 +14,17 @@
 // Resolve lists each manifest as a title under that category in the Effects Library.
 
 import fs from 'node:fs/promises'
+import fsSync from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { readManifest, splitGraphicRef, resolveConfiguredRef, graphicSupportsFormat, configuredFormats, getFormat } from '@ograf-nle/core'
+import { jobsRootsOf } from './cleanup.js'
 
 export const MARKER = '.ograf-spx.json'
 export const DEFAULT_SECONDS = 20
+// What one export may copy, all templates together. SPX templates are a few MB; a rundown file
+// that someone else changed could point at a whole jobs folder (security-test.md R2).
+export const COPY_LIMITS = { bytes: 500 * 1024 * 1024, files: 10000 }
 export const REALTIME_ONLY = 'Made for live playout only (realtime): Resolve can only play graphics that support non-realtime rendering.'
 
 /** Resolve's per-user titles folder (no admin rights needed). */
@@ -84,25 +89,68 @@ export function itemNotes(item, manifest) {
 	return notes
 }
 
-/** Copy a template folder's files, except its manifests (each would be a title of its own). */
-async function copyTemplate(fromDir, toDir) {
+/**
+ * Copy a template folder's files, except its manifests (each would be a title of its own), dotfiles
+ * and links: a link would be recreated in Resolve's titles pointing anywhere (security-test.md R5).
+ * budget ({ bytes, files }, shared by the whole export) is used up as files are copied; past it the
+ * copy stops with an error.
+ */
+async function copyTemplate(fromDir, toDir, budget) {
 	await fs.cp(fromDir, toDir, {
 		recursive: true,
 		force: true,
 		filter: (src) => {
-			const name = path.basename(src)
 			if (path.resolve(src) === path.resolve(fromDir)) return true
-			return !name.startsWith('.') && !name.toLowerCase().endsWith('.ograf.json')
+			const name = path.basename(src)
+			if (name.startsWith('.') || name.toLowerCase().endsWith('.ograf.json')) return false
+			const st = fsSync.lstatSync(src)
+			if (st.isSymbolicLink() || !(st.isFile() || st.isDirectory())) return false
+			if (st.isFile()) {
+				budget.bytes -= st.size
+				budget.files -= 1
+				if (budget.bytes < 0 || budget.files < 0) throw new Error(`The templates are larger than ${COPY_LIMITS.bytes / 1024 / 1024} MB or ${COPY_LIMITS.files} files`)
+			}
+			return true
 		},
 	})
+}
+
+const realOrSelf = (p) => {
+	try {
+		return fsSync.realpathSync(p)
+	} catch {
+		return path.resolve(p)
+	}
+}
+const isInside = (p, dir) => p === dir || p.startsWith(dir.endsWith(path.sep) ? dir : dir + path.sep)
+
+/**
+ * Why a graphic folder must not be copied, or null. In a jobs folder, only this rundown's own
+ * templates (rundowns/<id>/templates, written by the SPX import) are graphics; anything else there
+ * is jobs and frames, which a changed rundown.json could point at (security-test.md R2).
+ */
+function jobsFolderProblem(graphicDir, jobsRoots, rundownId) {
+	const real = realOrSelf(graphicDir)
+	// The id is read from rundown.json, which others may write: the same rule as RundownStore.dir.
+	const okId = /^[a-z0-9][a-z0-9._-]{0,80}$/.test(String(rundownId ?? ''))
+	for (const root of jobsRoots) {
+		const realRoot = realOrSelf(root)
+		if (!isInside(real, realRoot)) continue
+		if (!okId || !isInside(real, path.join(realRoot, 'rundowns', rundownId, 'templates')))
+			return 'The graphic is in a jobs folder but not among this rundown\'s templates.'
+	}
+	return null
 }
 
 /**
  * Write a rundown's titles. Returns { category, dir, titles: [{ itemId, name, file, notes }],
  * skipped: [{ itemId, name, why }] }. A category folder that this export didn't make is never
  * touched; one it made is replaced, so a re-import updates the titles.
+ * rundownRoot: the jobs folder the rundown was read from (RundownStore.root).
  */
-export async function exportResolveTitles({ config, rundown, format, seconds = DEFAULT_SECONDS, titlesDir = resolveTitlesDir(), ctx = {}, now = new Date() }) {
+export async function exportResolveTitles({ config, rundown, rundownRoot, format, seconds = DEFAULT_SECONDS, titlesDir = resolveTitlesDir(), ctx = {}, now = new Date(), limits = COPY_LIMITS }) {
+	const jobsRoots = [...new Set([...jobsRootsOf(config).map((r) => r.root), ...(rundownRoot ? [path.resolve(rundownRoot)] : [])])]
+	const budget = { ...limits }
 	const category = categoryName(rundown)
 	const dir = path.join(titlesDir, category)
 	const existing = await fs.readdir(dir).catch(() => null)
@@ -125,6 +173,8 @@ export async function exportResolveTitles({ config, rundown, format, seconds = D
 			try {
 				const parts = splitGraphicRef(item.graphic.ref)
 				graphicDir = resolveConfiguredRef(config, parts.ref, ctx)
+				const problem = jobsFolderProblem(graphicDir, jobsRoots, rundown.id)
+				if (problem) throw new Error(problem)
 				;({ manifest } = await readManifest(graphicDir, parts.manifestFile))
 			} catch (e) {
 				skipped.push({ itemId: item.itemId, name, why: `The graphic could not be read: ${e.message}` })
@@ -151,7 +201,13 @@ export async function exportResolveTitles({ config, rundown, format, seconds = D
 			for (let n = 2; usedSubs.has(sub.toLowerCase()); n++) sub = `${base} ${n}`
 			usedSubs.add(sub.toLowerCase())
 			await fs.mkdir(path.join(dir, sub), { recursive: true })
-			await copyTemplate(graphicDir, path.join(dir, sub))
+			try {
+				await copyTemplate(graphicDir, path.join(dir, sub), budget)
+			} catch (e) {
+				await fs.rm(path.join(dir, sub), { recursive: true, force: true })
+				skipped.push({ itemId: item.itemId, name, why: `The graphic could not be copied: ${e.message}` })
+				continue
+			}
 			copied.set(key, sub)
 		}
 		const m = itemManifest(manifest, item, rundown, { seconds })
