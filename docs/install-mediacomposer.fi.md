@@ -3,9 +3,9 @@ SPDX-FileCopyrightText: 2026 Yle
 SPDX-License-Identifier: CC-BY-4.0
 -->
 
-# OGrafin asennus Media Composeriin (Windows) (odottaa Avidin hyväksyntää)
+# OGrafin asennus Media Composeriin (Windows)
 
-Pääkäyttäjille, jotka ottavat OGraf-grafiikat käyttöön Media Composer -työasemalla tai kannettavalla. Ohje kattaa kaiken latauksesta ensimmäiseen grafiikkaan aikajanalla. Asennusohjelmaa (1.3.0) ei ole koodiallekirjoitettu, ja se on kahtena versiona (osio 1). English version: [install-mediacomposer.md](install-mediacomposer.md).
+Pääkäyttäjille, jotka ottavat OGraf-grafiikat käyttöön Media Composer -työasemalla tai kannettavalla. Ohje kattaa kaiken latauksesta ensimmäiseen grafiikkaan aikajanalla. Asennusohjelmaa (1.3.2) ei ole koodiallekirjoitettu. English version: [install-mediacomposer.md](install-mediacomposer.md).
 
 **Opetusvideot (YouTube):** [OGraf Media Composerissa](https://youtu.be/c9JgTVN8DS8) · [OGraf Renderer ja SPX Packit](https://youtu.be/YokLnq-AzaQ)
 
@@ -24,9 +24,8 @@ Tarvitset:
 
 1. Windows 10 tai 11, 64-bittinen.
 2. Media Composer 25.12 tai uudempi.
-3. Asennusohjelma: lataa uusin GitHubin [ograf-nle-yle-repositorion Releases-sivulta](https://github.com/markusnygard/ograf-nle-yle/releases) (repositorio on yksityinen, kunnes Avid hyväksyy efektin jakamisen: pyydä pääsy Yleltä). Jokaisessa julkaisussa on tiedoston SHA-256-tarkistussumma. Versioita on kaksi; ne toimivat samalla tavalla:
-    - **Yle:** `OGrafNLE-MediaComposer-Yle-Setup-1.3.0.exe` (julkaisut `mc-v…`), vain Ylelle.
-    - **Kumppanit:** `OGrafNLE-MediaComposer-Partner-Setup-1.3.0.exe` (julkaisut `mc-partner-v…`), Ylen ulkopuolisille organisaatioille. Sen renderer käyttää vain rojaltivapaita mediakoodekkeja: grafiikoissa, jotka toistavat videota, kannattaa käyttää WebM-muotoa (VP8/VP9/AV1); MP4 (H.264) -video toistuu vain, jos koneen näytönohjain purkaa sen. Renderöinti on muuten sama.
+3. Asennusohjelma: lataa `OGrafNLE-MediaComposer-Partner-Setup-<versio>.exe` tämän repositorion [Releases-sivun](https://github.com/markusnygard/ograf-nle-plugins/releases) uusimmasta julkaisusta. Jokaisessa julkaisussa on tiedoston SHA-256-tarkistussumma. Sen renderer käyttää vain rojaltivapaita mediakoodekkeja: grafiikoissa, jotka toistavat videota, kannattaa käyttää WebM-muotoa (VP8/VP9/AV1); MP4 (H.264) -video toistuu vain, jos koneen näytönohjain purkaa sen. Renderöintiin tämä ei muuten vaikuta.
+    - Ylen sisällä on lisäksi Yle-versio, `OGrafNLE-MediaComposer-Yle-Setup-<versio>.exe`, jossa on kaikki mediakoodekit. Se toimii samalla tavalla.
 4. Järjestelmänvalvojan oikeudet koneelle.
 5. Jos kone käyttää NEXISiä: OGraf-työtilojen polut, esimerkiksi `\\nexis\OGrafJobs` (renderöidyt grafiikat) ja `\\nexis\OGrafLibrary` (grafiikkakirjasto). Käytä samoja työtiloja kaikilla työasemilla, jotta sekvenssit aukeavat kaikkialla.
 
@@ -115,10 +114,10 @@ Tämä poistaa rendererin, efektin ja koneen asetukset. Käyttäjille kuuluva j�
 ## 7. IT:lle: hiljainen asennus
 
 ```
-OGrafNLE-MediaComposer-Yle-Setup-1.3.0.exe /VERYSILENT /JOBS="\\nexis\OGrafJobs" /GRAPHICS="\\nexis\OGrafLibrary"
+OGrafNLE-MediaComposer-Partner-Setup-1.3.2.exe /VERYSILENT /JOBS="\\nexis\OGrafJobs" /GRAPHICS="\\nexis\OGrafLibrary"
 ```
 
-Kumppaniversio ottaa samat valitsimet (`OGrafNLE-MediaComposer-Partner-Setup-1.3.0.exe`). Jätä `/JOBS` ja `/GRAPHICS` pois koneelta, jossa ei ole NEXISiä. Ilman NEXISiä `/LOCALJOBS="D:\OGrafJobs"` asettaa renderöityjen grafiikoiden kansion (oletus `C:\OGraf\Jobs`). Media Composerin pitää olla suljettuna. Hiljainen poisto: `"C:\Program Files\OGraf NLE\unins000.exe" /VERYSILENT`.
+Yle-versio ottaa samat valitsimet. Jätä `/JOBS` ja `/GRAPHICS` pois koneelta, jossa ei ole NEXISiä. Ilman NEXISiä `/LOCALJOBS="D:\OGrafJobs"` asettaa renderöityjen grafiikoiden kansion (oletus `C:\OGraf\Jobs`). Media Composerin pitää olla suljettuna. Hiljainen poisto: `"C:\Program Files\OGraf NLE\unins000.exe" /VERYSILENT`.
 
 ## 8. Asetustiedostot
 

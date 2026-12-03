@@ -13,15 +13,15 @@ SPDX-License-Identifier: CC-BY-4.0
 
 ## Install
 
-Pick your editing software. Each guide goes from download to the first graphic on the timeline. The renderer, the Premiere panel and the Resolve script are free to download from this repository's [releases](https://github.com/markusnygard/ograf-nle-plugins/releases). The Media Composer installer is in a private repository until Avid approves sharing the effect.
+Pick your editing software. Each guide goes from download to the first graphic on the timeline. Everything is free to download from this repository's [releases](https://github.com/markusnygard/ograf-nle-plugins/releases): the renderer, the Media Composer installer, the Premiere panel and the Resolve script.
 
 **Tutorial videos (YouTube):** start with [OGraf Renderer and SPX Packs](https://youtu.be/YokLnq-AzaQ), then the one for your editing software below.
 
-### Avid Media Composer (waiting for approval from Avid)
+### Avid Media Composer (Windows)
 
-One installer contains everything: the *OGraf Graphic* effect and the OGraf Renderer. It is built and released from the private repository [ograf-nle-yle](https://github.com/markusnygard/ograf-nle-yle) until Avid approves sharing the compiled effect.
+One installer contains everything: the *OGraf Graphic* effect and the OGraf Renderer.
 
-1. Download the installer from the [ograf-nle-yle Releases](https://github.com/markusnygard/ograf-nle-yle/releases): Yle `OGrafNLE-MediaComposer-Yle-Setup-<version>.exe` (`mc-v…`), partners outside Yle `OGrafNLE-MediaComposer-Partner-Setup-<version>.exe` (`mc-partner-v…`).
+1. Download `OGrafNLE-MediaComposer-Partner-Setup-<version>.exe` from this repository's newest [release](https://github.com/markusnygard/ograf-nle-plugins/releases).
 2. Quit Media Composer, run the installer (admin), enter the NEXIS folders or leave them empty.
 3. Drag **OGraf Graphic** onto filler on V2 and click **OGraf Editor**.
 
@@ -77,7 +77,7 @@ Design: [docs/design.md](docs/design.md). Security audit and its fixes: [securit
 | Standalone use (new graphic from tray or Start menu, export to folder) | Working, integration-tested |
 | Timing: out marker, multi-step "continue" markers, self-timed (Resolve-style) graphics | Working, integration-tested |
 | Realtime-only graphics (SPX, EBU examples) via the virtual clock | Working, deterministic, integration-tested |
-| Avid AVX2 effect (waiting for approval from Avid) | Released (1.3.0), source and builds in the private [ograf-nle-yle](https://github.com/markusnygard/ograf-nle-yle) |
+| Avid AVX2 effect | Released (1.3.0); the installer is in this repository's releases, the source and builds are in the private [ograf-nle-yle](https://github.com/markusnygard/ograf-nle-yle) |
 | Premiere UXP panel (`plugins/premiere-uxp`) | Pilot: works in Premiere 27.0, per-user setup |
 | DaVinci Resolve SPX import (`plugins/davinci-resolve`) | Released with renderer 1.1.0 |
 
@@ -128,9 +128,9 @@ Only graphics whose manifest declares `"supportsNonRealTime": true` can be rende
 | `installer/build-renderer.sh [version]` (Linux, macOS) | Linux: `public-dist/installer/OGrafRenderer-Linux-<version>.deb`. macOS: `OGrafRenderer-macOS-AppleSilicon-<version>.dmg` and `OGrafRenderer-macOS-Intel-<version>.dmg` | The same renderer for Linux and macOS, with Electron's codec-free FFmpeg (`installer/after-pack.cjs`). Run it on the platform you build for, after `npm ci`. The macOS app is signed ad hoc (no Apple Developer ID) and not notarized. The *Renderer packages* GitHub Actions workflow runs it on Ubuntu and macOS: by hand, or on a `v<version>` tag, when it also uploads the packages to that release. |
 | `installer\build-premiere.ps1 -Version <x.y.z>` | `public-dist\installer\OGraf-Premiere-Setup-<version>.exe` and `public-dist\premiere\OGraf-Premiere-<version>.ccx` | The Premiere panel: a per-user setup (no admin) that contains the `.ccx`, and the `.ccx` alone for the Adobe Admin Console. Needs Node.js and Inno Setup 6. |
 
-A release of this repository (tag `v<version>`) has `OGrafRenderer-Windows-<version>.exe`, `OGrafRenderer-Linux-<version>.deb`, `OGrafRenderer-macOS-AppleSilicon-<version>.dmg`, `OGrafRenderer-macOS-Intel-<version>.dmg`, `OGraf-Premiere-Setup-<version>.exe`, `OGraf-Premiere-<version>.ccx` and `OGraf_SPX_Import.py`.
+A release of this repository (tag `v<version>`) has `OGrafRenderer-Windows-<version>.exe`, `OGrafRenderer-Linux-<version>.deb`, `OGrafRenderer-macOS-AppleSilicon-<version>.dmg`, `OGrafRenderer-macOS-Intel-<version>.dmg`, `OGraf-Premiere-Setup-<version>.exe`, `OGraf-Premiere-<version>.ccx`, `OGraf_SPX_Import.py` and `OGrafNLE-MediaComposer-Partner-Setup-<version>.exe`.
 
-The Media Composer installer (waiting for approval from Avid) is built in the private [ograf-nle-yle](https://github.com/markusnygard/ograf-nle-yle), which includes this repository as a git submodule and builds the renderer from it.
+The Media Composer installer is built in the private [ograf-nle-yle](https://github.com/markusnygard/ograf-nle-yle), which includes this repository as a git submodule and builds the renderer from it. It is then added to this repository's release.
 
 ### Notes
 

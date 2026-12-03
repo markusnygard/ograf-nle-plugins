@@ -15,9 +15,9 @@ Status: 2026-11-16, Windows. Applies to the Media Composer effect, the Premiere 
 | Premiere Pro panel | **No admin**: `OGraf-Premiere-Setup-<version>.exe`, per Windows user. IT can also deploy it with Creative Cloud. | No admin. |
 | OGraf renderer | **Admin**, once per computer: `OGrafRenderer-Windows-<version>.exe`, or on Media Composer computers the Media Composer installer. | No admin. |
 
-## Media Composer effect (waiting for approval from Avid)
+## Media Composer effect
 
-**Install: admin.** Media Composer loads AVX plug-ins from `C:\Program Files\Avid\AVX2_Plug-Ins`. Normal users can only read and run files there, not write them. As far as we know, Media Composer has no per-user plug-in folder. The installer (`OGrafNLE-MediaComposer-Yle-Setup-<version>.exe`, or `…-Partner-Setup-…` for partners) installs the effect and the renderer, once per workstation and again for each update; it waits until Media Composer is closed. See [install-mediacomposer.md](install-mediacomposer.md).
+**Install: admin.** Media Composer loads AVX plug-ins from `C:\Program Files\Avid\AVX2_Plug-Ins`. Normal users can only read and run files there, not write them. As far as we know, Media Composer has no per-user plug-in folder. The installer (`OGrafNLE-MediaComposer-Partner-Setup-<version>.exe`, or `…-Yle-Setup-…` inside Yle) installs the effect and the renderer, once per workstation and again for each update; it waits until Media Composer is closed. See [install-mediacomposer.md](install-mediacomposer.md).
 
 **Use: no admin.** While Media Composer runs, the effect:
 
