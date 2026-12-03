@@ -104,6 +104,26 @@ export class JobStore {
 		return path.join(this.root, id)
 	}
 
+	/**
+	 * Before anything in a job folder is deleted or moved: the job folder, and the revision folder
+	 * when one is named, must be real folders (not links) right inside the jobs folder. A shared jobs
+	 * folder is writable by others, who could put a junction there in place of a job or revision
+	 * folder; following it would delete frames somewhere else (security-test.md R3). Throws if not.
+	 */
+	async assertRealFolders(id, revision = null) {
+		const job = this.jobDir(id)
+		this._realRoot ??= await fs.realpath(this.root)
+		const check = async (dir, parentReal) => {
+			const st = await fs.lstat(dir)
+			if (!st.isDirectory() || st.isSymbolicLink()) throw new Error(`Not a real folder: ${dir}`)
+			const real = await fs.realpath(dir)
+			if (path.dirname(real) !== parentReal) throw new Error(`${dir} leads outside ${this.root}`)
+			return real
+		}
+		const realJob = await check(job, this._realRoot)
+		if (revision) await check(path.join(job, revision), realJob)
+	}
+
 	async create({ graphic, data = {}, format, durationFrames, schedule = 'auto', createdBy = os.userInfo().username }) {
 		getFormat(format) // validate
 		const id = ulid()
@@ -131,8 +151,9 @@ export class JobStore {
 
 	/** Completed revisions, oldest first. */
 	async revisions(id) {
-		const entries = await fs.readdir(this.jobDir(id))
-		return entries.filter((e) => REV_RE.test(e)).sort()
+		// Real folders only: a link named like a revision is never one (security-test.md R3).
+		const entries = await fs.readdir(this.jobDir(id), { withFileTypes: true })
+		return entries.filter((e) => e.isDirectory() && REV_RE.test(e.name)).map((e) => e.name).sort()
 	}
 
 	async current(id) {
@@ -222,6 +243,7 @@ export class JobStore {
 	 */
 	async cleanRevisions(id, { keepDays = 7, keepPrevious = true, staleMs = DAY, now = Date.now(), dryRun = false } = {}) {
 		const dir = this.jobDir(id)
+		await this.assertRealFolders(id)
 		const out = { removed: [], partials: [], bytes: 0 }
 		const remove = async (name) => {
 			out.bytes += await sizeOf(path.join(dir, name))
@@ -277,6 +299,7 @@ export class JobStore {
 	async archiveRevision(id, name, { now = Date.now(), dryRun = false } = {}) {
 		if (!REV_RE.test(String(name))) throw new Error(`Invalid revision "${name}"`)
 		const dir = path.join(this.jobDir(id), name)
+		await this.assertRealFolders(id, name)
 		await fs.access(path.join(dir, 'render.json')) // never archive what can't be rendered again
 		if (await this.isArchived(id, name)) return { archived: false, bytes: 0 }
 		const seen = new Set()
@@ -317,6 +340,7 @@ export class JobStore {
 	async beginRestore(id, name) {
 		if (!REV_RE.test(String(name))) throw new Error(`Invalid revision "${name}"`)
 		const dir = path.join(this.jobDir(id), `${name}.restore.partial`)
+		await this.assertRealFolders(id, name)
 		try {
 			await fs.mkdir(dir)
 		} catch (e) {
@@ -333,6 +357,7 @@ export class JobStore {
 	async commitRestore(id, name, renderInfo) {
 		const rev = path.join(this.jobDir(id), name)
 		const partial = path.join(this.jobDir(id), `${name}.restore.partial`)
+		await this.assertRealFolders(id, name)
 		for (const d of FRAME_DIRS) {
 			const from = path.join(partial, d)
 			if (!(await mtime(from))) continue
@@ -390,6 +415,7 @@ export class JobStore {
 
 	/** Delete old revisions, keeping the newest `keep` and always the current one. */
 	async prune(id, keep = 5) {
+		await this.assertRealFolders(id)
 		const revs = await this.revisions(id)
 		const cur = await this.current(id)
 		const doomed = revs.slice(0, Math.max(0, revs.length - keep)).filter((r) => r !== cur)

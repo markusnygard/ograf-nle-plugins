@@ -540,6 +540,53 @@ test('job store: archive a revision (frames go, render.json stays), restore it i
 	await assert.rejects(store.archiveRevision(jobId, '../evil'), /Invalid revision/)
 })
 
+// security-test.md R3: a junction planted in a shared jobs folder, in place of a revision or a job
+// folder, must not make archiving, restoring or cleaning delete frames somewhere else.
+test('security: job store never follows a junction in place of a job or revision folder', async () => {
+	const base = await tmp()
+	const DAY = 24 * 3600_000
+	const later = Date.now() + 40 * DAY
+	// The victim's own revision, outside the shared jobs folder
+	const victimRev = path.join(base, 'victim', 'rev-0007')
+	await fs.mkdir(path.join(victimRev, 'frames'), { recursive: true })
+	await fs.writeFile(path.join(victimRev, 'frames', '000000.png'), 'frame')
+	await fs.writeFile(path.join(victimRev, 'render.json'), '{}')
+	const victimJob = path.join(base, 'victim-job')
+	await fs.mkdir(path.join(victimJob, 'rev-0001', 'frames'), { recursive: true })
+	await fs.writeFile(path.join(victimJob, 'rev-0001', 'frames', '000000.png'), 'frame')
+	await fs.writeFile(path.join(victimJob, 'rev-0001', 'render.json'), '{}')
+	for (let i = 2; i <= 9; i++) await fs.mkdir(path.join(victimJob, `rev-000${i}`)) // old revisions cleanRevisions would delete
+	await fs.writeFile(path.join(victimJob, 'current'), 'rev-0009')
+	await fs.writeFile(path.join(victimJob, 'job.json'), '{}')
+
+	const shared = path.join(base, 'shared')
+	await fs.mkdir(shared)
+	const store = new JobStore(shared)
+	// 1. A real job folder whose rev-0001 is a junction to the victim's revision
+	const a = '01AAAAAAAAAAAAAAAAAAAAAAAA'
+	await fs.mkdir(path.join(shared, a))
+	await fs.writeFile(path.join(shared, a, 'job.json'), '{}')
+	await fs.symlink(victimRev, path.join(shared, a, 'rev-0001'), 'junction')
+	assert.deepEqual(await store.revisions(a), [], 'a link is not a revision')
+	assert.deepEqual((await store.archiveIdle(a, { afterDays: 30, now: later })).archived, [])
+	await assert.rejects(store.archiveRevision(a, 'rev-0001'), /Not a real folder/)
+	await assert.rejects(store.beginRestore(a, 'rev-0001'), /Not a real folder/)
+	await assert.rejects(store.commitRestore(a, 'rev-0001', {}), /Not a real folder/)
+	// 2. A job folder that is itself a junction to the victim's job
+	const b = '01BBBBBBBBBBBBBBBBBBBBBBBB'
+	await fs.symlink(victimJob, path.join(shared, b), 'junction')
+	await assert.rejects(store.archiveRevision(b, 'rev-0001'), /Not a real folder/)
+	await assert.rejects(store.cleanRevisions(b, { keepDays: 1, now: later }), /Not a real folder/)
+	await assert.rejects(store.prune(b, 1), /Not a real folder/)
+	assert.deepEqual((await store.archiveIdle(b, { afterDays: 30, now: later })).archived, [])
+
+	// Nothing of the victim's is gone
+	await fs.access(path.join(victimRev, 'frames', '000000.png'))
+	await fs.access(path.join(victimJob, 'rev-0001', 'frames', '000000.png'))
+	assert.equal((await fs.readdir(victimJob)).filter((e) => e.startsWith('rev-')).length, 9)
+	await fs.rm(base, { recursive: true, force: true })
+})
+
 test('job store: locks', async () => {
 	const store = new JobStore(await tmp())
 	const job = await store.create({ graphic: {}, format: '1080p25', durationFrames: 1 })
