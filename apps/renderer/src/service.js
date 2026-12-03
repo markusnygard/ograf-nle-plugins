@@ -19,6 +19,7 @@ import {
 	defaultData,
 	planRender,
 	writeFileAtomic,
+	makePrivateDir,
 	sha256,
 	readManifest,
 	checkRenderable,
@@ -935,8 +936,9 @@ export async function startService({ configPath = defaultConfigPath(), port, hoo
 	const actualPort = server.address().port
 	const url = `http://127.0.0.1:${actualPort}`
 
-	await fs.mkdir(path.dirname(infoFile), { recursive: true })
-	await writeFileAtomic(infoFile, JSON.stringify({ url, port: actualPort, token, pid: process.pid, version: SERVICE_VERSION, started: new Date().toISOString() }, null, 2))
+	// The token protects the API: service.json is for this user only (security-test.md R6).
+	await makePrivateDir(path.dirname(infoFile))
+	await writeFileAtomic(infoFile, JSON.stringify({ url, port: actualPort, token, pid: process.pid, version: SERVICE_VERSION, started: new Date().toISOString() }, null, 2), { mode: 0o600 })
 
 	return {
 		url,

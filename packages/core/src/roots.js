@@ -5,7 +5,7 @@ import fs from 'node:fs/promises'
 import fsSync from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { writeFileAtomic } from './util.js'
+import { writeFileAtomic, makePrivateDir } from './util.js'
 
 /**
  * Root aliases let NLE projects store "alias:jobId" instead of absolute paths,
@@ -133,8 +133,8 @@ export function withDefaults(config, dirs = standaloneDirs()) {
 }
 
 async function writeRawConfig(file, raw) {
-	await fs.mkdir(path.dirname(file), { recursive: true })
-	await writeFileAtomic(file, JSON.stringify(raw, null, 2) + '\n')
+	await makePrivateDir(path.dirname(file))
+	await writeFileAtomic(file, JSON.stringify(raw, null, 2) + '\n', { mode: 0o600 })
 }
 
 /**
