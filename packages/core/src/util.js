@@ -59,6 +59,25 @@ export async function makePrivateDir(dir, { platform = process.platform } = {}) 
 	if (platform !== 'win32' && path.basename(dir) === 'ograf-nle') await fs.chmod(dir, 0o700).catch(() => {})
 }
 
+/**
+ * Create root/a/b/… and return it, refusing links below root: in a shared jobs folder anyone may
+ * plant a link (on Windows a junction, which needs no rights) that would lead our files elsewhere.
+ * root itself may be a link: it's the user's own setting.
+ */
+export async function ensureRealDir(root, ...segments) {
+	await fs.mkdir(root, { recursive: true })
+	let dir = root
+	for (const s of segments) {
+		dir = path.join(dir, s)
+		await fs.mkdir(dir).catch((e) => {
+			if (e.code !== 'EEXIST') throw e
+		})
+		const st = await fs.lstat(dir)
+		if (st.isSymbolicLink() || !st.isDirectory()) throw new Error(`${dir} is a link or not a folder`)
+	}
+	return dir
+}
+
 /** fs.rename with retries: Windows/SMB can transiently fail with EPERM/EBUSY when a reader has the file open. */
 export async function renameRetry(from, to, tries = 10) {
 	for (let i = 0; ; i++) {

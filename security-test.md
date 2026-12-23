@@ -717,3 +717,32 @@ Every finding was fixed with a regression test. Each test was run against the ol
 | Tests | Every test and tool that sets `OGRAF_NLE_CONFIG` also sets `OGRAF_NLE_MACHINE_CONFIG`; a test checks that they all do. | The check lists all five old places. |
 
 **Still open:** the items under *Still open from section 4* above. They are decisions for the team, not bugs: the shared `C:\OGraf\Jobs` permissions, a CSP for graphics (and how Resolve's own OGraf runtime isolates them), the machine config on standalone renderer installs, and the installer's timing gap.
+
+## 7. Review of the Resolve Media Pool import (2026-12-23)
+
+**Scope:** the change that puts imported SPX titles in a Media Pool bin, with their files in `<jobs folder>/resolve-titles/` instead of the user's own Resolve titles folder, and the pack import it builds on. Same threat model as section 2.
+
+**Method:** code review, reproductions with temporary folders, and the command lines of Resolve 21.2's running graphics processes on Windows.
+
+| ID | Severity | Finding | Status |
+|---|---|---|---|
+| M1 | Medium | Everyone who can write to the jobs folder can change the code of imported titles, which Resolve then runs as the user who opens the project | **Accepted**, see below |
+| M2 | Low | The import copies a graphic's whole folder into the jobs folder, also from a private library, so other files in it become readable to others | Documented in the guides |
+| M3 | Low, also in 1.3.3 and earlier | The pack import writes through a link planted at `rundowns/<id>`, its `templates` folder or below, so the pack's files land outside the jobs folder (CWE-59) | Fixed |
+| M4 | Hardening | A manifest's `main` could point outside the graphic's folder with `..` | Fixed |
+| M5 | Hardening | The R2 check compared paths case-sensitively, and didn't refuse a folder that holds the jobs folder. Attempts to copy the jobs folder this way were stopped only by Node's own copy checks | Fixed |
+
+**M1, accepted.** Titles stay in the jobs folder, shared or not, so that other computers can open the project. Everyone with write access there is trusted with the graphics, as they already are with a shared graphics library. What that trust covers:
+* Resolve 21.2 on Windows starts its graphics processes with `--no-sandbox` and `--allow-file-access-from-files`, so a graphic may be able to read the user's files. This was seen on the command lines, not tried with a graphic.
+* OGraf Renderer runs the same graphics in Chromium's sandbox.
+* The guides now say to import only packs from people you trust.
+
+**Fixes and tests**
+
+| ID | Fix | Test |
+|---|---|---|
+| M3 | `ensureRealDir` creates folders one level at a time and refuses links. The pack import and the title export both use it; a link in place of a file is refused too. | `spxpack.test.js`: links planted at four levels, nothing is written behind them. It fails on the old code. `resolve-titles.test.js`: a link in place of `resolve-titles`. |
+| M4 | `mainInside`: `..`, absolute paths and addresses are refused, and the item is reported as not imported. | `resolve-titles.test.js` |
+| M5 | Paths are compared case-insensitively on Windows and macOS; a folder that holds a jobs folder is refused. | `resolve-titles.test.js` |
+
+**Limit:** someone who can write to the jobs folder could still swap a folder for a link between the check and the write.

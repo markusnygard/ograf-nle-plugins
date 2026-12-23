@@ -248,3 +248,36 @@ test('readZip: a zip bomb (an entry larger than it says) is refused, a normal en
 	assert.equal(z.readText('ok.txt'), 'hello')
 	assert.throws(() => z.read('bomb.bin'), /larger than it says/)
 })
+
+// security-test.md section 7: links planted in a shared jobs folder don't lead the import elsewhere.
+test('security: the import does not write through planted links', async () => {
+	const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'ograf-spx-links-'))
+	try {
+		const buffer = makeZip({
+			'DATAROOT/Uutiset 18/data/01.json': rundownJson([{ ...nameItem('1', 'Anna', 'Anna'), relpath: '/Pack/NAME_LEFT.ograf.json' }]),
+			'ASSETS/templates/Pack/NAME_LEFT.ograf.json': JSON.stringify(NAME_MANIFEST),
+			'ASSETS/templates/Pack/lib/x.js': 'x',
+		})
+		const id = rundownId('Uutiset 18', '01')
+		const run = async (n, parent, link) => {
+			const root = path.join(dir, `jobs${n}`)
+			const victim = path.join(dir, `victim${n}`)
+			await fs.mkdir(victim)
+			await fs.mkdir(path.join(root, parent), { recursive: true })
+			await fs.symlink(victim, path.join(root, parent, link), 'junction')
+			const r = await importSpxPack({ buffer, graphics: [], jobsRef: 'jobs', root }).catch((e) => e)
+			assert.deepEqual(await fs.readdir(victim), [], `${parent}/${link}`)
+			return r
+		}
+		assert.match((await run(1, 'rundowns', id)).message, /is a link/)
+		for (const [n, parent, link] of [[2, `rundowns/${id}`, 'templates'], [3, `rundowns/${id}/templates`, 'Pack'], [4, `rundowns/${id}/templates/Pack`, 'lib']]) {
+			const [r] = await run(n, parent, link)
+			assert.equal(r.missing, 1)
+			assert.match(r.warnings.join(), /is a link/)
+		}
+		// Without links the same pack imports, twice.
+		for (let i = 0; i < 2; i++) assert.equal((await importSpxPack({ buffer, graphics: [], jobsRef: 'jobs', root: path.join(dir, 'ok') }))[0].missing, 0)
+	} finally {
+		await fs.rm(dir, { recursive: true, force: true })
+	}
+})

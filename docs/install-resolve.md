@@ -131,9 +131,13 @@ To install it for every user of the machine, use `/opt/resolve/Fusion/Scripts/Ut
 
 The bin belongs to this project. To use the rundown in another project, import the SPX Pack there too.
 
+### Only import packs you trust
+
+A graphic is a small program, and Resolve runs it with few restrictions: it may be able to read files on your computer. Import SPX Packs only from people you trust. In a shared jobs folder, everyone who can write there can also change the imported titles.
+
 ### Where the files are
 
-The bin and the timelines only point to the titles' files. **If the files are deleted or moved, the titles turn black.** They are in the jobs folder, under `resolve-titles`, in a folder of its own for every import:
+The bin and the timelines only point to the titles' files. **If the files are deleted or moved, the titles turn black.** They are in the jobs folder, under `resolve-titles`, in a folder of its own for every import. The graphic's whole folder is copied there, so don't keep private files in a graphic's folder:
 
 ```
 <jobs folder>/resolve-titles/<rundown>/<date and time>/

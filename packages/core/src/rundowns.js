@@ -15,7 +15,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { readSpxPack, matchLibraryGraphic, extractSpxTemplate, coerceToSchema } from './spxpack.js'
 import { readManifest, splitGraphicRef } from './manifest.js'
-import { writeFileAtomic, stableStringify } from './util.js'
+import { writeFileAtomic, stableStringify, ensureRealDir } from './util.js'
 
 const ID_RE = /^[a-z0-9][a-z0-9._-]{0,80}$/
 
@@ -142,7 +142,8 @@ export async function importSpxPack({ file, buffer, graphics, jobsRef, root, now
 	const results = []
 	for (const rd of pack.rundowns) {
 		const id = rundownId(rd.project, rd.rundown)
-		const dir = store.dir(id)
+		store.dir(id) // checks the id
+		await ensureRealDir(root, 'rundowns', id)
 		const old = await store.read(id).catch(() => null)
 		const items = []
 		for (const item of rd.items) {
@@ -156,7 +157,7 @@ export async function importSpxPack({ file, buffer, graphics, jobsRef, root, now
 				if (!match.exactVersion) item.warnings.push(`The library has another version of ${item.template.id} than SPX used (${item.template.version}).`)
 			} else if (item.template.relpath) {
 				try {
-					const t = await extractSpxTemplate(pack.zip, item.template.relpath, path.join(dir, 'templates'))
+					const t = await extractSpxTemplate(pack.zip, item.template.relpath, await ensureRealDir(root, 'rundowns', id, 'templates'))
 					manifest = (await readManifest(t.dir, t.manifestFile)).manifest
 					const rel = path.relative(root, t.dir).split(path.sep).join('/')
 					graphic = { ref: `${refBase(jobsRef, root)}${rel}#${t.manifestFile}`, name: manifest.name || manifest.id, from: 'pack' }

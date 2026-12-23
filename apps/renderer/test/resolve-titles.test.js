@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
-import { exportResolveTitles, itemManifest, safeName, binName, TITLES_FOLDER, REALTIME_ONLY } from '../src/resolve-titles.js'
+import { exportResolveTitles, itemManifest, safeName, binName, mainInside, TITLES_FOLDER, REALTIME_ONLY } from '../src/resolve-titles.js'
 
 let dir, config, jobsDir
 
@@ -179,7 +179,35 @@ test('security: only the rundown\'s own templates from a jobs folder, a copy bud
 	const linked = path.join(dir, 'jobs-linked')
 	await fs.mkdir(linked, { recursive: true })
 	await fs.symlink(outside, path.join(linked, TITLES_FOLDER), 'junction')
-	await assert.rejects(exportResolveTitles({ config, rundown: rundown(items), rundownRoot: linked }), /is a link to another folder/)
+	await assert.rejects(exportResolveTitles({ config, rundown: rundown(items), rundownRoot: linked }), /is a link or not a folder/)
+	assert.deepEqual(await fs.readdir(outside), ['secret.txt'], 'nothing made behind the link')
+})
+
+test('security: a jobs folder in another case, or a folder holding it, is not copied', async () => {
+	const docs = path.join(dir, 'Docs')
+	const jobs = path.join(docs, 'OGraf', 'Jobs')
+	await fs.mkdir(path.join(jobs, 'JOB1', 'frames'), { recursive: true })
+	for (const p of [path.join(jobs, 'JOB1'), docs]) await fs.writeFile(path.join(p, 'x.ograf.json'), JSON.stringify(manifestB))
+	const cfg = { roots: { docs, jobs }, jobsRoots: ['jobs'] }
+	const refs = ['docs:OGraf/Jobs/JOB1', 'docs']
+	if (process.platform !== 'linux') refs.push('docs:ograf/JOBS/JOB1')
+	const rd = { id: 'spx-case-01', title: 'c', source: { rundown: '01' }, items: refs.map((ref, i) => ({ itemId: String(i), index: i, name: ref, graphic: { ref }, data: {}, warnings: [] })) }
+	const r = await exportResolveTitles({ config: cfg, rundown: rd, rundownRoot: jobs })
+	assert.deepEqual(r.titles, [])
+	for (const s of r.skipped) assert.match(s.why, /could not be read: The graphic( is in a jobs folder|'s folder contains a jobs folder)/)
+	// Nothing imported: no empty folder is left for the rundown.
+	assert.deepEqual(await fs.readdir(path.join(jobs, TITLES_FOLDER)), [])
+})
+
+test('security: a manifest whose "main" leaves its folder is not imported', async () => {
+	for (const main of ['../x.mjs', 'a/../../x.mjs', '..\\..\\x.mjs', '/x.mjs', 'C:\\x.mjs', 'https://e.example/x.mjs', '', undefined]) assert.equal(mainInside({ main }), null, String(main))
+	assert.equal(mainInside({ main: './lib\\g.mjs' }), 'lib/g.mjs')
+	const evil = path.join(dir, 'lib', 'Evil')
+	await fs.mkdir(evil, { recursive: true })
+	await fs.writeFile(path.join(evil, 'e.ograf.json'), JSON.stringify({ ...manifestB, main: '../../x.mjs' }))
+	const r = await exportResolveTitles({ config, rundown: { ...rundown([{ ...items[0], graphic: { ref: 'lib:Evil' } }]), id: 'spx-evil-01' }, rundownRoot: jobsDir })
+	assert.deepEqual(r.titles, [])
+	assert.match(r.skipped[0].why, /inside its own folder/)
 })
 
 test('helpers', () => {
