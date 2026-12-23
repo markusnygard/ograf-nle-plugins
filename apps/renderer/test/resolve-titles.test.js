@@ -7,9 +7,9 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
-import { exportResolveTitles, itemManifest, safeName, categoryName, resolveTitlesDir, MARKER, REALTIME_ONLY } from '../src/resolve-titles.js'
+import { exportResolveTitles, itemManifest, safeName, binName, TITLES_FOLDER, REALTIME_ONLY } from '../src/resolve-titles.js'
 
-let dir, config, titlesDir
+let dir, config, jobsDir
 
 const manifestA = {
 	name: 'Name Left Graphic',
@@ -49,7 +49,7 @@ before(async () => {
 	await fs.writeFile(path.join(pack, 'resources', 'themes', 'Default.css'), 'body{}')
 	await fs.writeFile(path.join(pack, '.DS_Store'), '')
 	config = { roots: { lib: path.join(dir, 'lib') } }
-	titlesDir = path.join(dir, 'Titles')
+	jobsDir = path.join(dir, 'myjobs')
 })
 
 after(() => fs.rm(dir, { recursive: true, force: true }))
@@ -63,8 +63,9 @@ const items = [
 ]
 
 test('one title per item, the texts as defaults, the template copied once', async () => {
-	const r = await exportResolveTitles({ config, rundown: rundown(items), titlesDir, seconds: 15 })
-	assert.equal(r.category, 'OGraf SPX - proj 01')
+	const r = await exportResolveTitles({ config, rundown: rundown(items), rundownRoot: jobsDir, seconds: 15 })
+	assert.equal(r.bin, '01')
+	assert.equal(path.dirname(r.dir), path.join(jobsDir, TITLES_FOLDER, 'spx-proj-01'))
 	assert.deepEqual(r.titles.map((t) => t.file), ['01 Murph Cooper.ograf.json', '03 Now click continue.ograf.json'])
 	assert.deepEqual(r.skipped, [
 		{ itemId: 'b', name: 'Ilman grafiikkaa', why: 'No graphic: X is in no library.' },
@@ -76,7 +77,7 @@ test('one title per item, the texts as defaults, the template copied once', asyn
 	// One manifest per item at the top; the template folder (shared by both items) copied once into its
 	// own subfolder, without its own manifests (each would be a title) or dotfiles; the realtime-only
 	// template not at all.
-	assert.deepEqual(files, [MARKER, '01 Murph Cooper.ograf.json', '03 Now click continue.ograf.json', 'Pack'].sort())
+	assert.deepEqual(files, ['01 Murph Cooper.ograf.json', '03 Now click continue.ograf.json', 'Pack'].sort())
 	assert.deepEqual((await fs.readdir(path.join(r.dir, 'Pack'))).sort(), ['A.mjs', 'B.mjs', 'resources'])
 	assert.ok(await fs.stat(path.join(r.dir, 'Pack', 'resources', 'themes', 'Default.css')))
 
@@ -92,18 +93,25 @@ test('one title per item, the texts as defaults, the template copied once', asyn
 	assert.equal(m.v_bmd.duration, 15)
 })
 
-test('a re-export replaces its own folder; a folder it did not make is left alone', async () => {
-	const fewer = items.filter((i) => i.itemId !== 'c')
-	const r = await exportResolveTitles({ config, rundown: rundown(fewer), titlesDir })
-	assert.ok(!(await fs.readdir(r.dir)).includes('03 Now click continue.ograf.json'))
+test('every import gets a new folder: the files of earlier titles stay', async () => {
+	const now = new Date('2026-12-23T10:00:00Z')
+	const first = await exportResolveTitles({ config, rundown: rundown(items), rundownRoot: jobsDir, now })
+	assert.equal(path.basename(first.dir), '20261223-100000')
+	const before = (await fs.readdir(first.dir)).sort()
+	const second = await exportResolveTitles({ config, rundown: rundown(items.filter((i) => i.itemId !== 'c')), rundownRoot: jobsDir, now })
+	assert.equal(path.basename(second.dir), '20261223-100000-2')
+	assert.ok(!(await fs.readdir(second.dir)).includes('03 Now click continue.ograf.json'))
+	assert.deepEqual((await fs.readdir(first.dir)).sort(), before)
 
-	const foreign = { ...rundown(items), source: { project: 'other', rundown: '02' } }
-	await fs.mkdir(path.join(titlesDir, categoryName(foreign)), { recursive: true })
-	await assert.rejects(exportResolveTitles({ config, rundown: foreign, titlesDir }), /wasn't made by the OGraf SPX export/)
+	// Nothing usable (e.g. the wrong timeline size): no new folder, and the earlier ones stay.
+	const none = await exportResolveTitles({ config, rundown: rundown([items[1]]), rundownRoot: jobsDir, now })
+	assert.deepEqual([none.dir, none.titles], [null, []])
+	assert.ok(await fs.stat(first.dir))
+	assert.ok(!(await fs.readdir(path.dirname(first.dir))).includes('20261223-100000-3'))
 })
 
 test('items not made for the format are skipped with the reason', async () => {
-	const r = await exportResolveTitles({ config: { ...config, graphicFormats: { 'lib:Pack#B.ograf.json': ['vertical'] } }, rundown: { ...rundown(items), source: { project: 'p', rundown: 'v' } }, titlesDir, format: '1080x1920p25' })
+	const r = await exportResolveTitles({ config: { ...config, graphicFormats: { 'lib:Pack#B.ograf.json': ['vertical'] } }, rundown: { ...rundown(items), source: { project: 'p', rundown: 'v' } }, rundownRoot: jobsDir, format: '1080x1920p25' })
 	assert.deepEqual(r.titles.map((t) => t.itemId), ['c'])
 	assert.match(r.skipped.find((s) => s.itemId === 'a').why, /Not made for 1080x1920p25/)
 })
@@ -119,7 +127,7 @@ test('graphics made one per folder (manifest.ograf.json + graphic.mjs) don\'t cl
 	const r = await exportResolveTitles({
 		config: { roots: { lib2: lib } },
 		rundown: { id: 'spx-l-l', title: 'l / l', source: { project: 'l', rundown: 'l' }, items: [g(1, 'Fullscreen'), g(2, 'Score'), g(3, 'Fullscreen'), g(4, 'x/Score')] },
-		titlesDir,
+		rundownRoot: jobsDir,
 	})
 	assert.equal(r.skipped.length, 0, JSON.stringify(r.skipped))
 	const mains = []
@@ -151,29 +159,34 @@ test('security: only the rundown\'s own templates from a jobs folder, a copy bud
 	const cfg = { roots: { jobs, lib: path.join(dir, 'lib') } }
 	const item = (n, ref) => ({ itemId: String(n), index: n, name: `I${n}`, graphic: { ref }, data: {}, warnings: [] })
 	const rd = { id, title: 'sec / 01', source: { project: 'sec', rundown: '01' }, items: [item(0, `jobs:rundowns/${id}/templates/Pack#B.ograf.json`), item(1, 'jobs:#evil.ograf.json'), item(2, 'jobs#evil.ograf.json')] }
-	const r = await exportResolveTitles({ config: cfg, rundown: rd, rundownRoot: jobs, titlesDir })
+	const r = await exportResolveTitles({ config: cfg, rundown: rd, rundownRoot: jobs })
 	assert.deepEqual(r.titles.map((t) => t.itemId), ['0'])
 	assert.deepEqual(r.skipped.map((s) => s.itemId), ['1', '2'])
 	for (const s of r.skipped) assert.match(s.why, /not among this rundown's templates/)
-	assert.deepEqual((await fs.readdir(r.dir)).sort(), [MARKER, '01 I0.ograf.json', 'Pack'].sort(), 'no job folder copied')
+	assert.deepEqual((await fs.readdir(r.dir)).sort(), ['01 I0.ograf.json', 'Pack'].sort(), 'no job folder copied')
 	assert.deepEqual(await fs.readdir(path.join(r.dir, 'Pack')), ['B.mjs'], 'the link is not copied')
 
-	// Another rundown's id in rundown.json (or a bad one) doesn't open its templates either.
-	const other = await exportResolveTitles({ config: cfg, rundown: { ...rd, id: '../x', source: { project: 'sec', rundown: '02' } }, rundownRoot: jobs, titlesDir })
-	assert.deepEqual(other.titles, [])
+	// A bad id in rundown.json is refused: it's part of the folder's path.
+	await assert.rejects(exportResolveTitles({ config: cfg, rundown: { ...rd, id: '../x', source: { project: 'sec', rundown: '02' } }, rundownRoot: jobs }), /Bad rundown id/)
 
 	// Past the budget the item is skipped and its partial copy removed.
-	const small = await exportResolveTitles({ config: cfg, rundown: { ...rd, items: [rd.items[0]], source: { project: 'sec', rundown: '03' } }, rundownRoot: jobs, titlesDir, limits: { bytes: 5, files: 100 } })
+	const small = await exportResolveTitles({ config: cfg, rundown: { ...rd, items: [rd.items[0]], source: { project: 'sec', rundown: '03' } }, rundownRoot: jobs, limits: { bytes: 5, files: 100 } })
 	assert.deepEqual(small.titles, [])
 	assert.match(small.skipped[0].why, /could not be copied: The templates are larger/)
 	assert.equal(small.dir, null)
-	assert.equal(await fs.readdir(path.join(titlesDir, 'OGraf SPX - sec 03')).then((f) => f.length, () => 0), 0)
+
+	// A link planted where the titles go doesn't lead them out of the jobs folder.
+	const linked = path.join(dir, 'jobs-linked')
+	await fs.mkdir(linked, { recursive: true })
+	await fs.symlink(outside, path.join(linked, TITLES_FOLDER), 'junction')
+	await assert.rejects(exportResolveTitles({ config, rundown: rundown(items), rundownRoot: linked }), /is a link to another folder/)
 })
 
 test('helpers', () => {
 	assert.equal(safeName('a/b: c?. '), 'a b c')
 	assert.equal(safeName(''), 'untitled')
-	assert.match(resolveTitlesDir({ platform: 'win32', appData: 'C:\\U\\AppData\\Roaming' }), /Support[\\/]Fusion[\\/]Templates[\\/]Edit[\\/]Titles$/)
+	assert.equal(binName({ id: 'spx-a-b', title: 'a / b', source: { project: 'a', rundown: 'Evening: 1' } }), 'Evening 1')
+	assert.equal(binName({ id: 'spx-a-b', title: 'a / b' }), 'a b')
 	const m = itemManifest(manifestA, { index: 9, name: 'X', data: { f0: 'Y', nope: 1 } }, { id: 'r', title: 'R' })
 	assert.equal(m.name, '10 X')
 	assert.equal(m.schema.properties.nope, undefined)

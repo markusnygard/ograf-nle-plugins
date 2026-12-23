@@ -4,8 +4,8 @@
 OGraf SPX Import for DaVinci Resolve Studio 21.
 
 Workspace > Scripts > OGraf_SPX_Import: pick an SPX Pack (.spxpack). Each graphic of its rundowns
-becomes a native Resolve title with the rundown's texts (editable in the Inspector):
-Effects > Titles > "OGraf SPX - <project> <rundown>". Nothing is rendered.
+becomes a native Resolve title with the rundown's texts, in a new Media Pool bin named after the
+rundown: drag it to the timeline and edit it in the Inspector. Nothing is rendered.
 
 Graphics that can't be imported are listed with the reason: realtime-only templates (made for
 live playout; Resolve plays only graphics that support non-realtime rendering), graphics not made
@@ -27,7 +27,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-# Length of each title, in seconds: it can be trimmed shorter on the timeline, not made longer.
+# Length of each title when it's put on the timeline, in seconds.
 TITLE_SECONDS = 20
 
 
@@ -182,8 +182,8 @@ class Client(object):
                 msg = None
             if e.code == 401:
                 self.base = None  # restarted with a new token
-            if e.code == 404 and path.endswith("/resolve-titles"):
-                msg = "This OGraf renderer is too old for Resolve titles; install the latest version."
+            if e.code == 404 and path.endswith("/resolve-bin"):
+                msg = "This OGraf renderer is too old for this script; install the one from the same release."
             raise ServiceError(msg or "HTTP %d for %s %s" % (e.code, method, path))
         except urllib.error.URLError as e:
             self.base = None
@@ -221,6 +221,35 @@ def timeline_size(project):
     return int(src.GetSetting("timelineResolutionWidth")), int(src.GetSetting("timelineResolutionHeight")), ('timeline "%s"' % tl.GetName() if tl else "project settings")
 
 
+def new_bin(media_pool, name):
+    """A new bin at the top of the Media Pool, made the current one: "name", or "name (2)" and so on
+    when it's taken. Bins from earlier imports are left as they are."""
+    root = media_pool.GetRootFolder()
+    taken = set(f.GetName() for f in root.GetSubFolderList() or [])
+    unique, n = name, 2
+    while unique in taken:
+        unique, n = "%s (%d)" % (name, n), n + 1
+    folder = media_pool.AddSubFolder(root, unique)
+    if not folder or not media_pool.SetCurrentFolder(folder):
+        raise RuntimeError('Resolve could not create the bin "%s" in the Media Pool.' % unique)
+    return folder
+
+
+def import_titles(media_pool, folder, titles):
+    """Import the titles' manifests into the current bin, named as in the rundown. Returns the itemIds
+    of those Resolve took."""
+    # Plain paths: the {"FilePath": ...} form imports nothing for .ograf.json (Resolve 21.2).
+    clips = media_pool.ImportMedia([os.path.join(folder, t["file"]) for t in titles]) or []
+    by_file = dict((t["file"], t) for t in titles)
+    done = set()
+    for clip in clips:
+        t = by_file.get(clip.GetName())  # the file name, until it's renamed
+        if t:
+            clip.SetName(t["name"])
+            done.add(t["itemId"])
+    return done
+
+
 def allow_foreground():
     """Windows: let the renderer's file dialog come in front of Resolve (focus-stealing prevention
     otherwise keeps a background app's windows behind the one the user is working in)."""
@@ -252,6 +281,7 @@ def run(resolve, client=None, log=print, pack_file=None):
     if res.get("cancelled"):
         return "Cancelled: no SPX Pack picked."
 
+    media_pool = project.GetMediaPool()
     report = []
     if not fmt:
         report.append("OGraf graphics are made for 1920x1080, 3840x2160, 1080x1920 and 1080x1080; this timeline is %dx%d, so the graphics' sizes aren't checked." % (width, height))
@@ -260,16 +290,24 @@ def run(resolve, client=None, log=print, pack_file=None):
         rd = client.api("GET", "/api/rundowns/%s" % summary["id"], query={"jobs": summary.get("jobsRef")})
         rundown = rd["rundown"]
         items = [i for i in rundown["items"] if not i.get("removed")]
-        out = client.api("POST", "/api/rundowns/%s/resolve-titles" % rundown["id"], {"format": fmt, "seconds": TITLE_SECONDS}, query={"jobs": rd["jobsRef"]})
+        out = client.api("POST", "/api/rundowns/%s/resolve-bin" % rundown["id"], {"format": fmt, "seconds": TITLE_SECONDS}, query={"jobs": rd["jobsRef"]})
         titles, skipped = out.get("titles") or [], out.get("skipped") or []
+        bin_name = None
+        if titles:
+            folder = new_bin(media_pool, out["bin"])
+            bin_name = folder.GetName()
+            done = import_titles(media_pool, out["dir"], titles)
+            names = dict((i["itemId"], i.get("name")) for i in items)
+            skipped = skipped + [{"itemId": t["itemId"], "name": names.get(t["itemId"]), "why": "Resolve did not import %s." % os.path.join(out["dir"], t["file"])} for t in titles if t["itemId"] not in done]
+            titles = [t for t in titles if t["itemId"] in done]
         total_ok += len(titles)
         total_skipped += len(skipped)
         log('Rundown "%s": %d titles.' % (rundown["title"], len(titles)))
 
         report.append("")
         report.append("%s: %d of %d graphics imported." % (rundown["title"], len(titles), len(items)))
-        if titles:
-            report.append('  Effects > Titles > "%s"' % out["category"])
+        if bin_name:
+            report.append('  Media Pool > bin "%s"' % bin_name)
         index = dict((i["itemId"], i.get("index", 0)) for i in items)
         lines = [(index.get(t["itemId"], 0), "  OK            %s%s" % (t["name"], "  (%s)" % " ".join(t["notes"]) if t.get("notes") else "")) for t in titles]
         lines += [(index.get(s["itemId"], 0), "  NOT IMPORTED  %02d %s: %s" % (index.get(s["itemId"], 0) + 1, s.get("name") or "?", s["why"])) for s in skipped]
@@ -278,7 +316,7 @@ def run(resolve, client=None, log=print, pack_file=None):
     report.insert(
         0,
         "OGraf SPX import for a %s timeline: %d imported, %d not imported.\n"
-        "Titles are %d s long; trim them on the timeline. New titles may need a Resolve restart to show up."
+        "Drag the titles from the bin to the timeline (%d s each) and edit the texts in the Inspector."
         % (describe_size(width, height), total_ok, total_skipped, TITLE_SECONDS),
     )
     return "\n".join(report)

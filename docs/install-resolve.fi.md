@@ -7,7 +7,7 @@ SPDX-License-Identifier: CC-BY-4.0
 
 Toimittajille ja pääkäyttäjille, jotka haluavat SPX-ajolistat DaVinci Resolveen. Ohje kattaa kaiken latauksesta ensimmäiseen titleen aikajanalla. English version: [install-resolve.md](install-resolve.md).
 
-**Opetusvideo (YouTube):** [SPX Packien tuonti DaVinci Resolveen](https://youtu.be/ZXUri6UvoIo)
+**Opetusvideo (YouTube):** [SPX Packien tuonti DaVinci Resolveen](https://youtu.be/ZXUri6UvoIo). Video näyttää julkaisun 1.3.3 tai vanhemman, jossa titlet menivät kohtaan *Effects → Titles*; nyt ne tulevat Media Poolin biniin (osio 6).
 
 DaVinci Resolve 21 toistaa OGraf-grafiikoita itse, joten niiden näyttämiseen ei tarvita lisäosaa. **SPX Packia** (`.spxpack`) se ei kuitenkaan osaa lukea. Tämä työkalu tekee SPX-ajolistan jokaisesta grafiikasta Resolven oman titlen, johon ajolistan tekstit on valmiiksi täytetty. Mitään ei renderöidä: titlet ovat eläviä grafiikoita, joita muokataan Resolven Inspectorissa.
 
@@ -36,7 +36,7 @@ Pythonia, Node.js:ää ja Gitiä ei tarvita: skripti ajetaan Resolven omalla Pyt
 
 Avaa [ograf-nle-plugins-repositorion Releases-sivulta](https://github.com/markusnygard/ograf-nle-plugins/releases) uusin julkaisu ja lataa *Assets*-kohdasta kaksi tiedostoa:
 
-- Renderer (macOS:lle ja Linuxille versio 1.2.1 tai uudempi, Windowsille 1.1.0 tai uudempi):
+- Renderer (samasta julkaisusta kuin skripti, tai uudempi):
     - Windows: `OGrafRenderer-Windows-<versio>.exe`
     - macOS: `OGrafRenderer-macOS-AppleSilicon-<versio>.dmg` (Apple silicon: M1 ja uudemmat) tai `OGrafRenderer-macOS-Intel-<versio>.dmg` (Intel)
     - Linux: `OGrafRenderer-Linux-<versio>.deb`
@@ -48,7 +48,7 @@ Rendereriä ei tarvitse asennuksen jälkeen käynnistää itse: skripti käynnis
 
 ### Windows
 
-Jos koneelle on asennettu **OGraf NLE for Media Composer** 1.1.0 tai uudempi, ohita tämä: renderer sisältyy siihen.
+Jos koneelle on asennettu **OGraf NLE for Media Composer**, jonka versio on sama tai uudempi, ohita tämä: renderer sisältyy siihen.
 
 1. Käynnistä `OGrafRenderer-Windows-<versio>.exe`.
     - Windows kysyy, sallitaanko **tuntemattoman julkaisijan** sovellus (asennusohjelmaa ei ole allekirjoitettu): napsauta **Kyllä**.
@@ -117,7 +117,7 @@ Jos haluat asentaa sen kaikille koneen käyttäjille, käytä sen sijaan kansiot
 
 ## 5. SPX Packin tuonti
 
-1. Avaa Resolvessa projekti ja aikajana, jolle grafiikat tulevat. Aikajanan koko ratkaisee, mitkä grafiikat sopivat: 1920×1080, 3840×2160, pysty 1080×1920 tai neliö 1080×1080.
+1. Avaa Resolvessa projekti ja aikajana, jolle grafiikat tulevat. Titlet tuodaan tähän projektiin. Aikajanan koko ratkaisee, mitkä grafiikat sopivat: 1920×1080, 3840×2160, pysty 1080×1920 tai neliö 1080×1080.
 2. Valitse **Workspace → Scripts → OGraf_SPX_Import**.
 3. Ensimmäisellä kerralla renderer käynnistyy (muutama sekunti; ilmoitusalueelle, macOS:ssä valikkoriville, tulee OGraf-kuvake).
 4. Tiedostonvalintaikkuna avautuu. **Se voi avautua Resolven taakse**: jos mitään ei näy, katso tehtäväpalkista (macOS: Dockista tai Cmd+Tab). Valitse `.spxpack`-tiedosto.
@@ -125,10 +125,21 @@ Jos haluat asentaa sen kaikille koneen käyttäjille, käytä sen sijaan kansiot
 
 ## 6. Titlejen käyttö
 
-1. Avaa **Effects**-kirjastosta **Titles**. Jokaisella ajolistalla on oma kategoriansa, **OGraf SPX - \<projekti\> \<ajolista\>**, jossa kohteet ovat ajolistan järjestyksessä (`01 …`, `02 …`).
-2. Jos kategoria puuttuu, käynnistä Resolve uudelleen. Uudet titlet tulevat joskus näkyviin vasta uudelleenkäynnistyksen jälkeen.
-3. Vedä title aikajanalle. Sen tekstit on valmiiksi täytetty. Muuta niitä **Inspectorissa**.
-4. Titlet ovat 20 sekunnin mittaisia. Trimmaa niitä lyhyemmiksi aikajanalla. Yli 20 sekunnin mittaisiksi niitä ei voi pidentää.
+1. Avaa **Media Poolissa** uusi, ajolistan niminen bini. Siinä on yksi title grafiikkaa kohden, numeroituna ajolistan järjestyksessä (`01 …`, `02 …`). Järjestä bini nimen mukaan, niin näet ne tässä järjestyksessä.
+2. Vedä title binistä aikajanalle. Sen tekstit on valmiiksi täytetty. Muuta niitä **Inspectorissa**: muutos koskee vain kyseistä klippiä, ei binissä olevaa titleä eikä muita klippejä.
+3. Titlet ovat aikajanalle lisättäessä 20 sekunnin mittaisia. Trimmaa ne aikajanalla lyhyemmiksi tai pidemmiksi.
+
+Bini kuuluu tähän projektiin. Jos tarvitset ajolistaa toisessa projektissa, tuo SPX Pack myös sinne.
+
+### Missä tiedostot ovat
+
+Bini ja aikajanat vain osoittavat titlejen tiedostoihin. **Jos tiedostot poistetaan tai siirretään, titlet muuttuvat mustiksi.** Ne ovat töiden kansiossa, kohdassa `resolve-titles`, jokainen tuonti omassa kansiossaan:
+
+```
+<töiden kansio>/resolve-titles/<ajolista>/<päivä ja aika>/
+```
+
+Töiden kansio on se, joka on asetettu OGraf Rendererissä. Jos se on jaetulla levyllä, muut koneet, joilla se näkyy samassa polussa, voivat avata projektin titleineen. Jos se on tällä koneella, titlet toimivat vain täällä.
 
 ### Mitä ei tuoda
 
@@ -142,33 +153,32 @@ Raportti kertoo syyn jokaiselle:
 
 ### Uudelleentuonti
 
-Kun pack on muuttunut, tuo se uudelleen: ajolistan kategoria korvataan uudella versiolla. Vain tämän tuonnin tekemiä kansioita korvataan koskaan.
+Kun pack on muuttunut, tuo se uudelleen: saat uuden binin, `<ajolista> (2)`. Aiempi bini ja aikajanoilla jo olevat titlet pysyvät ennallaan. Kun et enää tarvitse vanhaa biniä, poista se Media Poolissa; sen tiedostot jäävät levylle.
 
-### Titlejen poistaminen kohdasta Effects → Titles
+### Titlejen poistaminen
 
-Resolvessa itsessään titleä ei voi poistaa: Effects-kirjastossa hiiren oikea painike tarjoaa vain *Add to Favorites*. Resolve listaa jokaisen levyllä olevien titles-kansioidensa titlen, kaikissa projekteissa. Poistaaksesi titlen poista sen kansio sieltä. Tämä koskee tällä skriptillä tuotuja ajolistoja (`OGraf SPX - …` -kansiot: koko ajolista poistuu kerralla) ja käsin asennettuja OGraf-grafiikoita.
+1. Poista titlet tai koko bini Media Poolissa.
+2. Tiedostot voi poistaa töiden kansion `resolve-titles`-kansiosta, kun **mikään projekti** ei enää käytä kyseistä tuontia. Ne ovat pieniä (yleensä muutama megatavu tuontia kohden), joten säilytä ne, jos et ole varma.
 
-1. Tarkista, ettei mikään aikajana käytä titleä. Aikajanalla oleva title vain osoittaa kansioon: jos kansio on poistettu, title lakkaa renderöitymästä.
+Ajolistan poistaminen OGraf Rendererissä ei poista näitä tiedostoja.
+
+### Julkaisujen 1.3.3 ja vanhempien titlet
+
+Nämä julkaisut veivät titlet kohtaan *Effects → Titles* nimellä **OGraf SPX - \<projekti\> \<ajolista\>**. Ne toimivat edelleen, eikä uusi tuonti koske niihin. Ne näkyvät kaikissa projekteissa. Poistaminen:
+
+1. Tarkista, ettei mikään aikajana käytä titleä: ilman kansiotaan se lakkaa renderöitymästä.
 2. Lopeta Resolve.
-3. Avaa kansio, jossa title on. Se on jokin näistä:
+3. Poista `OGraf SPX - …` -kansio Resolven titles-kansiosta:
+    - Windows: `%APPDATA%\Blackmagic Design\DaVinci Resolve\Support\Fusion\Templates\Edit\Titles`
+    - macOS: `~/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Templates/Edit/Titles`
+    - Linux: `~/.local/share/DaVinciResolve/Fusion/Templates/Edit/Titles`
 
-    | | Kaikille käyttäjille (vaatii ylläpitäjän oikeudet) | Vain sinulle |
-    |---|---|---|
-    | Windows | `C:\Program Files\Blackmagic Design\DaVinci Resolve\Fusion\Templates\Edit\Titles`<br>`C:\ProgramData\Blackmagic Design\DaVinci Resolve\Fusion\Templates\Edit\Titles` | `%APPDATA%\Blackmagic Design\DaVinci Resolve\Support\Fusion\Templates\Edit\Titles` |
-    | macOS | `/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Templates/Edit/Titles` | `~/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Templates/Edit/Titles` |
-    | Linux | `/opt/resolve/Fusion/Templates/Edit/Titles` | `~/.local/share/DaVinciResolve/Fusion/Templates/Edit/Titles` |
-
-    SPX-tuonti käyttää aina kansiota "Vain sinulle".
-
-4. Poista titlen kansio, esimerkiksi `OGraf SPX - News Evening`. Kaikkien käyttäjien kansioissa Windows pyytää ylläpitäjän oikeuksia (macOS ja Linux: salasanaasi).
-5. Käynnistä Resolve. Title on poissa kohdasta *Effects → Titles*.
-
-Julkaisulla 1.3.1 tuodut titlet eivät ole kohdassa *Effects → Titles*: ne ovat aikajanalla omassa projektissaan, ja niiden tiedostot ovat `OGraf SPX Titles` -kansiossa Resolven `Fusion`-kansion vieressä (Windows: `%APPDATA%\Blackmagic Design\DaVinci Resolve\Support\OGraf SPX Titles`). Poista projektin kansio sieltä, kun mikään aikajana ei enää käytä sen titlejä.
+Julkaisu 1.3.1 piti tiedostonsa `OGraf SPX Titles` -kansiossa Resolven `Fusion`-kansion vieressä (Windows: `%APPDATA%\Blackmagic Design\DaVinci Resolve\Support\OGraf SPX Titles`). Poista projektin kansio sieltä, kun mikään aikajana ei enää käytä sen titlejä.
 
 ## 7. Päivittäminen
 
 1. Asenna uusi renderer vanhan päälle: Windowsissa käynnistä uusi `OGrafRenderer-Windows-<versio>.exe`; macOS:ssä lopeta OGraf Renderer (valikkorivin kuvake → *Quit*) ja vedä uusi Ohjelmat-kansioon vanhan tilalle; Linuxissa `sudo apt install ./OGrafRenderer-Linux-<versio>.deb`.
-2. Jos julkaisussa on uusi `OGraf_SPX_Import.py`, kopioi se vanhan päälle (osio 4). Jos sinulla on vielä julkaisun 1.2.1 tai vanhemman `OGraf SPX Import.py`, poista se: muuten valikossa on tuonti kahdesti.
+2. Kopioi julkaisun `OGraf_SPX_Import.py` vanhan päälle (osio 4): skriptin ja rendererin pitää olla samasta julkaisusta. Jos sinulla on vielä julkaisun 1.2.1 tai vanhemman `OGraf SPX Import.py`, poista se: muuten valikossa on tuonti kahdesti.
 
 ## 8. Poistaminen
 
@@ -180,10 +190,7 @@ Julkaisulla 1.3.1 tuodut titlet eivät ole kohdassa *Effects → Titles*: ne ova
     - Windows: *Asetukset → Sovellukset → Asennetut sovellukset* → **OGraf Renderer** → **Poista asennus**. (Ei, jos Media Composer käyttää sitä: silloin renderer kuuluu sovellukseen **OGraf NLE for Media Composer**.)
     - macOS: lopeta OGraf Renderer ja siirrä se Ohjelmat-kansiosta Roskakoriin. (Ei, jos Premiere Pron OGraf-paneeli käyttää sitä.)
     - Linux: `sudo apt remove ograf-renderer`
-3. Tuodut titlet jäävät, yksi `OGraf SPX - …` -kansio ajolistaa kohden. Säilytä ne niin kauan kuin projektit käyttävät niitä; poistaminen: osio 6, *Titlejen poistaminen kohdasta Effects → Titles*:
-    - Windows: `%APPDATA%\Blackmagic Design\DaVinci Resolve\Support\Fusion\Templates\Edit\Titles`
-    - macOS: `~/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Templates/Edit/Titles`
-    - Linux: `~/.local/share/DaVinciResolve/Fusion/Templates/Edit/Titles`
+3. Tuodut titlet jäävät töiden kansion `resolve-titles`-kansioon. Säilytä ne niin kauan kuin projektit käyttävät niitä (osio 6, *Titlejen poistaminen*).
 
 ## 9. Ongelmatilanteet
 
@@ -191,11 +198,13 @@ Julkaisulla 1.3.1 tuodut titlet eivät ole kohdassa *Effects → Titles*: ne ova
 |---|---|
 | *OGraf_SPX_Import* puuttuu valikosta *Workspace → Scripts* | Tiedosto on `Utility`-kansiossa (osio 4), sen pääte on `.py`, ja Resolve on käynnistetty uudelleen. |
 | "The OGraf renderer is not running, and it isn't installed at …" | Asenna renderer (osio 3). |
-| "This OGraf renderer is too old for Resolve titles" | Asenna renderer 1.1.0 tai uudempi. |
+| "This OGraf renderer is too old for this script" | Asenna renderer samasta julkaisusta kuin skripti (osio 3). |
+| "This OGraf_SPX_Import.py is older than the OGraf renderer" | Asenna skripti samasta julkaisusta kuin renderer (osio 4). |
 | "The OGraf renderer did not start within 40 seconds" | Käynnistä *OGraf Renderer* itse (Windows: Käynnistä-valikko; macOS: Ohjelmat; Linux: sovellusvalikko tai `ograf-renderer` päätteessä) ja aja tuonti uudelleen. Linuxissa `ograf-renderer` päätteessä näyttää myös, miksi se ei käynnisty. |
 | macOS: "Apple ei voinut varmistaa…" / "on vahingoittunut" | Salli sovellus kerran (osio 3, macOS). |
 | Valikkokohdan valinnan jälkeen ei tapahdu mitään | Tiedostonvalintaikkuna on Resolven takana: katso tehtäväpalkista (macOS: Dockista). |
-| Titlet eivät näy kohdassa *Effects → Titles* | Käynnistä Resolve uudelleen. |
+| Titlet eivät ole kohdassa *Effects → Titles* | Ne ovat **Media Poolissa**, ajolistan nimisessä binissä. |
+| Title on musta | Sen tiedostot puuttuvat tai niihin ei ole yhteyttä: tarkista, että töiden kansion levy on käytettävissä (osio 6, *Missä tiedostot ovat*). |
 | Jokaisesta grafiikasta lukee *Not made for this timeline's size* | Avaa sen kokoinen aikajana, jolle grafiikat on tehty, ja tuo uudelleen. |
 
 **Lokit** (liitä ne ongelmailmoitukseen):

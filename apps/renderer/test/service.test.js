@@ -612,10 +612,17 @@ test('rundowns: import an SPX pack, list it, mark an item used', async () => {
 	assert.match(bad.json.error, /Not an SPX pack/)
 	assert.equal((await api('GET', '/api/rundowns/nope')).status, 404)
 	assert.equal((await api('POST', `/api/rundowns/${id}/used`, { itemId: '9', jobId: 'x' })).status, 404)
-	// Resolve titles: only the refusals here (a success writes into the real Resolve titles folder).
-	assert.equal((await api('POST', '/api/rundowns/nope/resolve-titles', {})).status, 404)
-	assert.equal((await api('POST', `/api/rundowns/${id}/resolve-titles`, { format: '720p' })).status, 400)
-	assert.equal((await api('POST', `/api/rundowns/${id}/resolve-titles`, { seconds: 0 })).status, 400)
+	// Resolve titles, written in the jobs folder outside the rundown's own (which Remove deletes).
+	assert.equal((await api('POST', '/api/rundowns/nope/resolve-bin', {})).status, 404)
+	assert.equal((await api('POST', `/api/rundowns/${id}/resolve-bin`, { format: '720p' })).status, 400)
+	assert.equal((await api('POST', `/api/rundowns/${id}/resolve-bin`, { seconds: 0 })).status, 400)
+	const bin = await api('POST', `/api/rundowns/${id}/resolve-bin?jobs=jobs`, {})
+	assert.equal(bin.status, 200, JSON.stringify(bin.json))
+	assert.equal(bin.json.titles.length + bin.json.skipped.length, 2)
+	if (bin.json.dir) assert.equal(path.dirname(bin.json.dir), path.join(dir, 'jobs', 'resolve-titles', id))
+	const old = await api('POST', `/api/rundowns/${id}/resolve-titles`, {})
+	assert.equal(old.status, 410)
+	assert.match(old.json.error, /Install the script from the same release/)
 
 	// Remove: gone from the list and the jobs folder; the graphic made from it still has its graphic.
 	const rm = await api('DELETE', `/api/rundowns/${id}?jobs=jobs`)
@@ -623,6 +630,7 @@ test('rundowns: import an SPX pack, list it, mark an item used', async () => {
 	assert.deepEqual([rm.json.jobsRef, rm.json.keptTemplates], ['jobs', false])
 	assert.deepEqual((await api('GET', '/api/rundowns')).json.rundowns.filter((r) => r.jobsRef === 'jobs'), [])
 	await assert.rejects(fs.stat(path.join(dir, 'jobs', 'rundowns', id)), { code: 'ENOENT' })
+	if (bin.json.dir) assert.ok(await fs.stat(bin.json.dir), 'titles placed in Resolve keep their files')
 	assert.equal((await api('GET', `/api/jobs/${job}?jobs=jobs`)).json.job.graphic.ref, 'library:lower-third')
 	assert.equal((await api('DELETE', `/api/rundowns/${id}?jobs=jobs`)).status, 404)
 	assert.equal((await api('DELETE', '/api/rundowns/..%2Fevil')).status, 404)

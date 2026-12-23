@@ -27,9 +27,10 @@ Commands:
           Report how the graphic reacts to time: "scheduled" (follows the out marker) or "self-timed".
   adhoc   --graphic <dir> --out <dir> --format <fmt> --duration <frames> [--data <json|@file>] [--out-frame <n>] [--steps <n,n…>]
           Render straight to a folder, without a job store.
-  resolve-titles --rundown <id> [--format <fmt>] [--seconds 20] [--titles <dir>]
+  resolve-titles --rundown <id> [--jobs <root>] [--format <fmt>] [--seconds 20]
           Write an imported SPX rundown as DaVinci Resolve OGraf titles (no rendering): one title per
-          item with its texts, in Resolve's titles folder under "OGraf SPX - <project> <rundown>".
+          item with its texts, in a new folder under <jobs folder>/resolve-titles/<id>. Import the
+          folder's *.ograf.json files into Resolve's Media Pool.
           --format skips items not made for that size.
 
 <root> and <ref> are absolute paths or "alias:path" resolved through the config file.
@@ -198,7 +199,6 @@ export async function runCli(argv) {
 				rundownRoot: found.store.root,
 				format: opts.format || undefined,
 				seconds: opts.seconds ? int(opts.seconds, 'seconds') : undefined,
-				titlesDir: opts.titles ? path.resolve(opts.titles) : undefined,
 				ctx,
 			})
 			emit({ event: 'done', ...r })
