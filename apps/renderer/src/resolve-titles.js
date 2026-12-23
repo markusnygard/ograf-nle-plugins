@@ -18,7 +18,7 @@
 import fs from 'node:fs/promises'
 import fsSync from 'node:fs'
 import path from 'node:path'
-import { readManifest, splitGraphicRef, resolveConfiguredRef, graphicSupportsFormat, configuredFormats, getFormat } from '@ograf-nle/core'
+import { readManifest, splitGraphicRef, resolveConfiguredRef, graphicSupportsFormat, configuredFormats, getFormat, ensureRealDir } from '@ograf-nle/core'
 import { jobsRootsOf } from './cleanup.js'
 
 /** The folder in the jobs folder that holds the titles. */
@@ -118,18 +118,30 @@ const realOrSelf = (p) => {
 		return path.resolve(p)
 	}
 }
-const isInside = (p, dir) => p === dir || p.startsWith(dir.endsWith(path.sep) ? dir : dir + path.sep)
+// Windows and macOS: "Jobs" and "JOBS" are the same folder.
+const fold = (p) => (process.platform === 'linux' ? p : p.toLowerCase())
+const isInside = (p, dir) => fold(p) === fold(dir) || fold(p).startsWith(fold(dir.endsWith(path.sep) ? dir : dir + path.sep))
+
+/** The manifest's "main" as a path below the graphic's folder, or null when it points elsewhere. */
+export function mainInside(manifest) {
+	const main = String(manifest.main ?? '').replace(/\\/g, '/').replace(/^(\.\/)+/, '')
+	return !main || main.startsWith('/') || /^[a-z][a-z0-9+.-]*:/i.test(main) || main.split('/').includes('..') ? null : main
+}
 
 /**
  * Why a graphic folder must not be copied, or null. In a jobs folder, only this rundown's own
  * templates (rundowns/<id>/templates, written by the SPX import) are graphics; anything else there
- * is jobs and frames, which a changed rundown.json could point at (security-test.md R2).
+ * is jobs and frames, which a changed rundown.json could point at (security-test.md R2). Nor may the
+ * folder hold the jobs folder.
  */
 function jobsFolderProblem(graphicDir, jobsRoots, rundownId) {
 	const real = realOrSelf(graphicDir)
 	for (const root of jobsRoots) {
 		const realRoot = realOrSelf(root)
-		if (!isInside(real, realRoot)) continue
+		if (!isInside(real, realRoot)) {
+			if (isInside(realRoot, real)) return 'The graphic\'s folder contains a jobs folder.'
+			continue
+		}
 		if (!isInside(real, path.join(realRoot, 'rundowns', rundownId, 'templates')))
 			return 'The graphic is in a jobs folder but not among this rundown\'s templates.'
 	}
@@ -141,10 +153,7 @@ const RUNDOWN_ID = /^[a-z0-9][a-z0-9._-]{0,80}$/
 
 /** A new, empty folder for one import: <rundownRoot>/resolve-titles/<rundown id>/<date-time>. */
 async function newTitlesDir(rundownRoot, rundownId, now) {
-	const parent = path.join(rundownRoot, TITLES_FOLDER, rundownId)
-	await fs.mkdir(parent, { recursive: true })
-	// Someone else may write to a shared jobs folder: a link there must not lead the files elsewhere.
-	if (path.relative(realOrSelf(rundownRoot), realOrSelf(parent)) !== path.join(TITLES_FOLDER, rundownId)) throw new Error(`${parent} is a link to another folder`)
+	const parent = await ensureRealDir(rundownRoot, TITLES_FOLDER, rundownId)
 	const stamp = now.toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-')
 	for (let n = 1; ; n++) {
 		const dir = path.join(parent, n === 1 ? stamp : `${stamp}-${n}`)
@@ -200,6 +209,11 @@ export async function exportResolveTitles({ config, rundown, rundownRoot, format
 			skipped.push({ itemId: item.itemId, name, why: REALTIME_ONLY })
 			continue
 		}
+		const main = mainInside(manifest)
+		if (!main) {
+			skipped.push({ itemId: item.itemId, name, why: 'The graphic\'s manifest has no "main" file inside its own folder.' })
+			continue
+		}
 		// Each template folder gets a subfolder of its own (graphics made one per folder all have a
 		// "graphic.mjs"); the item manifests sit at the folder's top level and point into it.
 		const key = path.resolve(graphicDir)
@@ -219,12 +233,15 @@ export async function exportResolveTitles({ config, rundown, rundownRoot, format
 			copied.set(key, sub)
 		}
 		const m = itemManifest(manifest, item, rundown, { seconds })
-		m.main = `${copied.get(key)}/${String(manifest.main).replace(/^\.?\//, '')}`
+		m.main = `${copied.get(key)}/${main}`
 		const file = `${safeName(m.name)}.ograf.json`
 		await fs.writeFile(path.join(dir, file), JSON.stringify(m, null, 4))
 		titles.push({ itemId: item.itemId, name: m.name, file, notes: itemNotes(item, manifest) })
 	}
 
-	if (!titles.length) await fs.rm(dir, { recursive: true, force: true })
+	if (!titles.length) {
+		await fs.rm(dir, { recursive: true, force: true })
+		await fs.rmdir(path.dirname(dir)).catch(() => {}) // not empty: earlier imports
+	}
 	return { bin: binName(rundown), dir: titles.length ? dir : null, titles, skipped }
 }

@@ -131,9 +131,13 @@ Jos haluat asentaa sen kaikille koneen käyttäjille, käytä sen sijaan kansiot
 
 Bini kuuluu tähän projektiin. Jos tarvitset ajolistaa toisessa projektissa, tuo SPX Pack myös sinne.
 
+### Tuo vain packeja, joihin luotat
+
+Grafiikka on pieni ohjelma, ja Resolve ajaa sitä vain vähin rajoituksin: se voi ehkä lukea koneesi tiedostoja. Tuo SPX Packeja vain luotettavilta tekijöiltä. Jos töiden kansio on jaettu, kaikki, joilla on siihen kirjoitusoikeus, voivat myös muuttaa tuotuja titlejä.
+
 ### Missä tiedostot ovat
 
-Bini ja aikajanat vain osoittavat titlejen tiedostoihin. **Jos tiedostot poistetaan tai siirretään, titlet muuttuvat mustiksi.** Ne ovat töiden kansiossa, kohdassa `resolve-titles`, jokainen tuonti omassa kansiossaan:
+Bini ja aikajanat vain osoittavat titlejen tiedostoihin. **Jos tiedostot poistetaan tai siirretään, titlet muuttuvat mustiksi.** Ne ovat töiden kansiossa, kohdassa `resolve-titles`, jokainen tuonti omassa kansiossaan. Grafiikan koko kansio kopioidaan sinne, joten älä säilytä grafiikan kansiossa yksityisiä tiedostoja:
 
 ```
 <töiden kansio>/resolve-titles/<ajolista>/<päivä ja aika>/

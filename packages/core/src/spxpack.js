@@ -11,6 +11,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { readZip } from './zip.js'
+import { ensureRealDir } from './util.js'
 
 const RUNDOWN_RE = /^DATAROOT\/([^/]+)\/data\/([^/]+)\.json$/
 /** SPX field types that are notes for the operator, not graphic data. */
@@ -104,7 +105,8 @@ export function matchLibraryGraphic(item, graphics) {
 
 /**
  * Copy the folder of an item's template from the pack to destRoot (keeping SPX's folder layout,
- * so a template pack's shared resources come along). Returns { dir, manifestFile }.
+ * so a template pack's shared resources come along). Links below destRoot are refused. Returns
+ * { dir, manifestFile }.
  */
 export async function extractSpxTemplate(zip, relpath, destRoot) {
 	const rel = String(relpath || '').replace(/^\/+/, '')
@@ -113,13 +115,15 @@ export async function extractSpxTemplate(zip, relpath, destRoot) {
 	const folder = path.posix.dirname(rel)
 	const prefix = `ASSETS/templates/${folder === '.' ? '' : folder + '/'}`
 	if (!zip.has(prefix + manifestFile)) throw new Error(`Template ${relpath} isn't in the pack`)
-	const dir = path.join(destRoot, ...folder.split('/').filter((s) => s !== '.'))
+	const dir = await ensureRealDir(destRoot, ...folder.split('/').filter((s) => s !== '.'))
 	for (const name of zip.names) {
 		if (!name.startsWith(prefix) || name.endsWith('/')) continue
 		const sub = name.slice(prefix.length)
 		if (sub.split('/').some((s) => s === '..')) continue
-		const out = path.join(dir, ...sub.split('/'))
-		await fs.mkdir(path.dirname(out), { recursive: true })
+		const parts = sub.split('/').filter((s) => s && s !== '.')
+		const file = parts.pop()
+		const out = path.join(await ensureRealDir(dir, ...parts), file)
+		if ((await fs.lstat(out).catch(() => null))?.isSymbolicLink()) throw new Error(`${out} is a link`)
 		await fs.writeFile(out, zip.read(name))
 	}
 	return { dir, manifestFile }
