@@ -5,7 +5,7 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # Installing OGraf for Media Composer (Windows)
 
-For superusers who set up OGraf graphics on a Media Composer workstation or laptop. This guide covers everything, from download to the first graphic on the timeline. The installer (1.3.3) is not code-signed. Finnish version: [install-mediacomposer.fi.md](install-mediacomposer.fi.md).
+For superusers who set up OGraf graphics on a Media Composer workstation or laptop. This guide covers everything, from download to the first graphic on the timeline. The installer (1.4.0) is not code-signed. Finnish version: [install-mediacomposer.fi.md](install-mediacomposer.fi.md).
 
 **Videos (YouTube):** [OGraf in Media Composer](https://youtu.be/c9JgTVN8DS8) · [OGraf Renderer and SPX Packs](https://youtu.be/YokLnq-AzaQ)
 
@@ -114,7 +114,7 @@ This removes the renderer, the effect and the machine settings. It keeps what be
 ## 7. For IT: silent install
 
 ```
-OGrafNLE-MediaComposer-Partner-Setup-1.3.3.exe /VERYSILENT /JOBS="\\nexis\OGrafJobs" /GRAPHICS="\\nexis\OGrafLibrary"
+OGrafNLE-MediaComposer-Partner-Setup-1.4.0.exe /VERYSILENT /JOBS="\\nexis\OGrafJobs" /GRAPHICS="\\nexis\OGrafLibrary"
 ```
 
 The Yle edition takes the same options. Leave out `/JOBS` and `/GRAPHICS` for a computer without NEXIS. Without NEXIS, `/LOCALJOBS="D:\OGrafJobs"` sets the folder for rendered graphics (default `C:\OGraf\Jobs`). Media Composer must be closed. Uninstall silently with `"C:\Program Files\OGraf NLE\unins000.exe" /VERYSILENT`.
@@ -162,4 +162,4 @@ If the disk is getting full, **Remove old renders…** under *Revisions* in the 
 - Renderer: `%APPDATA%\ograf-nle\electron-data\ograf-renderer.log` (tray icon → *Open log file*)
 - Installer: `%TEMP%\Setup Log <date> #<n>.txt`
 
-Building the installer from source (developers, in the private ograf-nle-yle repository): `installer\build-mediacomposer.ps1 -AvidSdk <folder> -Version 1.3.0`, add `-Partner` for the partner edition (needs Avid's AVX2 SDK, Visual Studio 2022, Node.js and Inno Setup 6).
+Building the installer from source (developers, in the private ograf-nle-yle repository): `installer\build-mediacomposer.ps1 -AvidSdk <folder> -Version 1.4.0`, add `-Partner` for the partner edition (needs Avid's AVX2 SDK, Visual Studio 2022, Node.js and Inno Setup 6).
