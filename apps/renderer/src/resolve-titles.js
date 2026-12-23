@@ -1,38 +1,33 @@
 // SPDX-FileCopyrightText: 2026 Yle
 // SPDX-License-Identifier: Apache-2.0
 
-// An imported SPX rundown as native DaVinci Resolve OGraf titles: no rendering. Resolve 21.1 plays
-// OGraf graphics itself (docs/design.md §4.2.2); what it lacks is the rundown. For each rundown item,
-// a copy of the graphic's manifest is written with the item's name and its texts as the schema
-// defaults, next to one copy of the template's code, in a category folder of Resolve's titles:
+// An imported SPX rundown as native DaVinci Resolve OGraf titles: no rendering. Resolve plays OGraf
+// graphics itself (docs/design.md §4.2.2); what it lacks is the rundown. For each rundown item, a
+// copy of the graphic's manifest is written with the item's name and its texts as the schema
+// defaults, next to one copy of the template's code, in a folder of its own for every import:
 //
-//   <Titles>/OGraf SPX - <project> <rundown>/
-//     .ograf-spx.json             marker: made by this export (only such folders are replaced)
+//   <jobs folder>/resolve-titles/<rundown id>/<date-time>/
 //     01 Headquarters.ograf.json  one manifest per item, in rundown order; "main" points into…
 //     Template_Pack/…             …a copy of each template folder (its own *.ograf.json left out)
 //
-// Resolve lists each manifest as a title under that category in the Effects Library.
+// Resolve's import script (OGraf_SPX_Import.py) puts the manifests in a Media Pool bin. The bin and
+// the timelines only point to these files: a title whose manifest is gone renders black. So an import
+// never changes or replaces an earlier one's folder, and the folders are outside rundowns/<id>, which
+// removing a rundown deletes.
 
 import fs from 'node:fs/promises'
 import fsSync from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { readManifest, splitGraphicRef, resolveConfiguredRef, graphicSupportsFormat, configuredFormats, getFormat } from '@ograf-nle/core'
 import { jobsRootsOf } from './cleanup.js'
 
-export const MARKER = '.ograf-spx.json'
+/** The folder in the jobs folder that holds the titles. */
+export const TITLES_FOLDER = 'resolve-titles'
 export const DEFAULT_SECONDS = 20
 // What one export may copy, all templates together. SPX templates are a few MB; a rundown file
 // that someone else changed could point at a whole jobs folder (security-test.md R2).
 export const COPY_LIMITS = { bytes: 500 * 1024 * 1024, files: 10000 }
 export const REALTIME_ONLY = 'Made for live playout only (realtime): Resolve can only play graphics that support non-realtime rendering.'
-
-/** Resolve's per-user titles folder (no admin rights needed). */
-export function resolveTitlesDir({ platform = process.platform, homedir = os.homedir(), appData = process.env.APPDATA } = {}) {
-	if (platform === 'win32') return path.join(appData || path.join(homedir, 'AppData', 'Roaming'), 'Blackmagic Design', 'DaVinci Resolve', 'Support', 'Fusion', 'Templates', 'Edit', 'Titles')
-	if (platform === 'darwin') return path.join(homedir, 'Library', 'Application Support', 'Blackmagic Design', 'DaVinci Resolve', 'Fusion', 'Templates', 'Edit', 'Titles')
-	return path.join(homedir, '.local', 'share', 'DaVinciResolve', 'Fusion', 'Templates', 'Edit', 'Titles')
-}
 
 /** A file or folder name: no characters Windows refuses, no trailing dots or spaces. */
 export function safeName(s, max = 80) {
@@ -45,7 +40,8 @@ export function safeName(s, max = 80) {
 	return out || 'untitled'
 }
 
-export const categoryName = (rundown) => safeName(`OGraf SPX - ${rundown.source?.project ?? ''} ${rundown.source?.rundown ?? rundown.title ?? rundown.id}`)
+/** The Media Pool bin's name: the rundown's own name in SPX. */
+export const binName = (rundown) => safeName(rundown.source?.rundown || rundown.title || rundown.id)
 
 const num = (item) => String((item.index ?? 0) + 1).padStart(2, '0')
 
@@ -91,7 +87,7 @@ export function itemNotes(item, manifest) {
 
 /**
  * Copy a template folder's files, except its manifests (each would be a title of its own), dotfiles
- * and links: a link would be recreated in Resolve's titles pointing anywhere (security-test.md R5).
+ * and links: a link would be recreated in the titles' folder pointing anywhere (security-test.md R5).
  * budget ({ bytes, files }, shared by the whole export) is used up as files are copied; past it the
  * copy stops with an error.
  */
@@ -131,38 +127,50 @@ const isInside = (p, dir) => p === dir || p.startsWith(dir.endsWith(path.sep) ? 
  */
 function jobsFolderProblem(graphicDir, jobsRoots, rundownId) {
 	const real = realOrSelf(graphicDir)
-	// The id is read from rundown.json, which others may write: the same rule as RundownStore.dir.
-	const okId = /^[a-z0-9][a-z0-9._-]{0,80}$/.test(String(rundownId ?? ''))
 	for (const root of jobsRoots) {
 		const realRoot = realOrSelf(root)
 		if (!isInside(real, realRoot)) continue
-		if (!okId || !isInside(real, path.join(realRoot, 'rundowns', rundownId, 'templates')))
+		if (!isInside(real, path.join(realRoot, 'rundowns', rundownId, 'templates')))
 			return 'The graphic is in a jobs folder but not among this rundown\'s templates.'
 	}
 	return null
 }
 
+// rundown.json, which others may write, gives the id: the same rule as RundownStore.dir.
+const RUNDOWN_ID = /^[a-z0-9][a-z0-9._-]{0,80}$/
+
+/** A new, empty folder for one import: <rundownRoot>/resolve-titles/<rundown id>/<date-time>. */
+async function newTitlesDir(rundownRoot, rundownId, now) {
+	const parent = path.join(rundownRoot, TITLES_FOLDER, rundownId)
+	await fs.mkdir(parent, { recursive: true })
+	// Someone else may write to a shared jobs folder: a link there must not lead the files elsewhere.
+	if (path.relative(realOrSelf(rundownRoot), realOrSelf(parent)) !== path.join(TITLES_FOLDER, rundownId)) throw new Error(`${parent} is a link to another folder`)
+	const stamp = now.toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-')
+	for (let n = 1; ; n++) {
+		const dir = path.join(parent, n === 1 ? stamp : `${stamp}-${n}`)
+		try {
+			await fs.mkdir(dir)
+			return dir
+		} catch (e) {
+			if (e.code !== 'EEXIST') throw e
+		}
+	}
+}
+
 /**
- * Write a rundown's titles. Returns { category, dir, titles: [{ itemId, name, file, notes }],
- * skipped: [{ itemId, name, why }] }. A category folder that this export didn't make is never
- * touched; one it made is replaced, so a re-import updates the titles.
+ * Write a rundown's titles into a new folder. Returns { bin, dir, titles: [{ itemId, name, file,
+ * notes }], skipped: [{ itemId, name, why }] }; dir is null when there are no titles.
  * rundownRoot: the jobs folder the rundown was read from (RundownStore.root).
  */
-export async function exportResolveTitles({ config, rundown, rundownRoot, format, seconds = DEFAULT_SECONDS, titlesDir = resolveTitlesDir(), ctx = {}, now = new Date(), limits = COPY_LIMITS }) {
-	const jobsRoots = [...new Set([...jobsRootsOf(config).map((r) => r.root), ...(rundownRoot ? [path.resolve(rundownRoot)] : [])])]
+export async function exportResolveTitles({ config, rundown, rundownRoot, format, seconds = DEFAULT_SECONDS, ctx = {}, now = new Date(), limits = COPY_LIMITS }) {
+	if (!RUNDOWN_ID.test(String(rundown.id ?? ''))) throw new Error(`Bad rundown id: ${rundown.id}`)
+	const jobsRoots = [...new Set([...jobsRootsOf(config).map((r) => r.root), path.resolve(rundownRoot)])]
 	const budget = { ...limits }
-	const category = categoryName(rundown)
-	const dir = path.join(titlesDir, category)
-	const existing = await fs.readdir(dir).catch(() => null)
-	if (existing) {
-		const ours = await fs.stat(path.join(dir, MARKER)).then(() => true, () => false)
-		if (!ours) throw new Error(`${dir} exists and wasn't made by the OGraf SPX export; rename or remove it first.`)
-		await fs.rm(dir, { recursive: true, force: true })
-	}
+	const dir = await newTitlesDir(path.resolve(rundownRoot), rundown.id, now)
 
 	const titles = []
 	const skipped = []
-	const copied = new Map() // template folder -> its subfolder in the category
+	const copied = new Map() // template folder -> its subfolder in dir
 	const usedSubs = new Set()
 	const items = [...rundown.items].filter((i) => !i.removed).sort((a, b) => (a.index ?? 0) - (b.index ?? 0))
 	for (const item of items) {
@@ -193,7 +201,7 @@ export async function exportResolveTitles({ config, rundown, rundownRoot, format
 			continue
 		}
 		// Each template folder gets a subfolder of its own (graphics made one per folder all have a
-		// "graphic.mjs"); the item manifests sit at the category's top level and point into it.
+		// "graphic.mjs"); the item manifests sit at the folder's top level and point into it.
 		const key = path.resolve(graphicDir)
 		if (!copied.has(key)) {
 			const base = safeName(path.basename(graphicDir), 40)
@@ -217,8 +225,6 @@ export async function exportResolveTitles({ config, rundown, rundownRoot, format
 		titles.push({ itemId: item.itemId, name: m.name, file, notes: itemNotes(item, manifest) })
 	}
 
-	if (titles.length) {
-		await fs.writeFile(path.join(dir, MARKER), JSON.stringify({ rundownId: rundown.id, title: rundown.title, format: format ?? null, seconds, exportedAt: now.toISOString(), titles: titles.map((t) => t.file) }, null, 2))
-	}
-	return { category, dir: titles.length ? dir : null, titles, skipped }
+	if (!titles.length) await fs.rm(dir, { recursive: true, force: true })
+	return { bin: binName(rundown), dir: titles.length ? dir : null, titles, skipped }
 }

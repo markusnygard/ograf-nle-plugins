@@ -803,11 +803,11 @@ export async function startService({ configPath = defaultConfigPath(), port, hoo
 			},
 		],
 
-		// A rundown as DaVinci Resolve OGraf titles (resolve-titles.js), in Resolve's own titles
-		// folder (not settable here).
+		// A rundown as DaVinci Resolve OGraf titles (resolve-titles.js), in a new folder in the jobs
+		// folder the rundown is in (not settable here). Resolve's script puts them in a Media Pool bin.
 		[
 			'POST',
-			/^\/api\/rundowns\/([a-z0-9][a-z0-9._-]{0,80})\/resolve-titles$/,
+			/^\/api\/rundowns\/([a-z0-9][a-z0-9._-]{0,80})\/resolve-bin$/,
 			async (req, url, body, [id]) => {
 				const config = await getConfig()
 				const found = await findRundown(config, id, url.searchParams.get('jobs'), ctxOf(url))
@@ -826,6 +826,15 @@ export async function startService({ configPath = defaultConfigPath(), port, hoo
 				} catch (e) {
 					throw new HttpError(409, e.message)
 				}
+			},
+		],
+
+		// OGraf_SPX_Import.py up to 1.3.3 asks for titles in Effects > Titles: say what to do instead.
+		[
+			'POST',
+			/^\/api\/rundowns\/[^/]+\/resolve-titles$/,
+			async () => {
+				throw new HttpError(410, 'This OGraf_SPX_Import.py is older than the OGraf renderer. Install the script from the same release as the renderer.')
 			},
 		],
 

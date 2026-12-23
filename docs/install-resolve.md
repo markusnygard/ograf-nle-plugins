@@ -7,7 +7,7 @@ SPDX-License-Identifier: CC-BY-4.0
 
 For editors and superusers who want SPX rundowns in DaVinci Resolve. This guide covers everything, from download to the first title on the timeline. Suomeksi: [install-resolve.fi.md](install-resolve.fi.md).
 
-**Video (YouTube):** [Importing SPX Packs into DaVinci Resolve](https://youtu.be/ZXUri6UvoIo)
+**Video (YouTube):** [Importing SPX Packs into DaVinci Resolve](https://youtu.be/ZXUri6UvoIo). It shows release 1.3.3 or earlier, where the titles went to *Effects → Titles*; now they go to a Media Pool bin (section 6).
 
 DaVinci Resolve 21 plays OGraf graphics itself, so it needs no plugin to show them. What it can't do is read an **SPX Pack** (`.spxpack`). This tool turns each graphic of an SPX rundown into a native Resolve title, with the rundown's texts already filled in. Nothing is rendered: the titles are live graphics you edit in Resolve's Inspector.
 
@@ -36,7 +36,7 @@ Python, Node.js and Git are not needed: Resolve's own Python runs the script.
 
 On the [ograf-nle-plugins Releases page](https://github.com/markusnygard/ograf-nle-plugins/releases), open the newest release and download two files under *Assets*:
 
-- The renderer (version 1.2.1 or later for macOS and Linux, 1.1.0 or later for Windows):
+- The renderer (it must be from the same release as the script, or newer):
     - Windows: `OGrafRenderer-Windows-<version>.exe`
     - macOS: `OGrafRenderer-macOS-AppleSilicon-<version>.dmg` (Apple silicon: M1 and later) or `OGrafRenderer-macOS-Intel-<version>.dmg` (Intel)
     - Linux: `OGrafRenderer-Linux-<version>.deb`
@@ -48,7 +48,7 @@ You don't need to start the renderer yourself after installing it: the script st
 
 ### Windows
 
-If **OGraf NLE for Media Composer** 1.1.0 or later is installed on this computer, skip this: it contains the renderer.
+If **OGraf NLE for Media Composer** of the same version or newer is installed on this computer, skip this: it contains the renderer.
 
 1. Run `OGrafRenderer-Windows-<version>.exe`.
     - Windows asks whether to allow an app from an **unknown publisher** (the installer isn't signed): click **Yes**.
@@ -117,7 +117,7 @@ To install it for every user of the machine, use `/opt/resolve/Fusion/Scripts/Ut
 
 ## 5. Import an SPX Pack
 
-1. In Resolve, open the project and the timeline the graphics are for. The timeline's size decides which graphics fit: 1920×1080, 3840×2160, vertical 1080×1920 or square 1080×1080.
+1. In Resolve, open the project and the timeline the graphics are for. The titles go into this project. The timeline's size decides which graphics fit: 1920×1080, 3840×2160, vertical 1080×1920 or square 1080×1080.
 2. Choose **Workspace → Scripts → OGraf_SPX_Import**.
 3. The first time, the renderer starts (a few seconds; an OGraf icon appears in the system tray, or on macOS in the menu bar).
 4. A file dialog opens in front of Resolve (if it doesn't, look in the taskbar; macOS: the Dock or Cmd+Tab). Pick the `.spxpack` file.
@@ -125,10 +125,21 @@ To install it for every user of the machine, use `/opt/resolve/Fusion/Scripts/Ut
 
 ## 6. Use the titles
 
-1. In the **Effects** library, open **Titles**. Each rundown has its own category, **OGraf SPX - \<project\> \<rundown\>**, with the items in rundown order (`01 …`, `02 …`).
-2. If the category is missing, restart Resolve. New titles sometimes show up only after a restart.
-3. Drag a title onto the timeline. Its texts are already filled in. Change them in the **Inspector**.
-4. Titles are 20 seconds long. Trim them shorter on the timeline. They can't be made longer than 20 s.
+1. In the **Media Pool**, open the new bin named after the rundown. It has one title per graphic, numbered in rundown order (`01 …`, `02 …`). Sort the bin by name to see them in that order.
+2. Drag a title from the bin onto the timeline. Its texts are already filled in. Change them in the **Inspector**: the change applies to that clip only, not to the title in the bin or to other clips.
+3. Titles are 20 seconds long when you add them. Trim them shorter or longer on the timeline.
+
+The bin belongs to this project. To use the rundown in another project, import the SPX Pack there too.
+
+### Where the files are
+
+The bin and the timelines only point to the titles' files. **If the files are deleted or moved, the titles turn black.** They are in the jobs folder, under `resolve-titles`, in a folder of its own for every import:
+
+```
+<jobs folder>/resolve-titles/<rundown>/<date and time>/
+```
+
+The jobs folder is the one set in OGraf Renderer. If it's on shared storage, other computers that see it under the same path can open the project with its titles. If it's on this computer, the titles only work here.
 
 ### What isn't imported
 
@@ -142,33 +153,32 @@ The report says why for each one:
 
 ### Importing again
 
-Import the same pack again after it has changed: the rundown's category is replaced with the new version. Only folders made by this import are ever replaced.
+Import the same pack again after it has changed: you get a new bin, `<rundown> (2)`. The earlier bin and the titles already on timelines stay as they are. When you no longer need the old bin, delete it in the Media Pool; its files stay on disk.
 
-### Removing titles from Effects → Titles
+### Removing titles
 
-Resolve has no way to remove a title in Resolve itself: right-clicking a title in the Effects library only offers *Add to Favorites*. Resolve lists every title in its titles folders on disk, in every project. To remove a title, delete its folder there. This covers rundowns imported with this script (`OGraf SPX - …` folders: the whole rundown goes at once) and OGraf graphics installed by hand.
+1. Delete the titles, or the whole bin, in the Media Pool.
+2. The files can be deleted from `resolve-titles` in the jobs folder once **no project** uses that import. They are small (usually a few MB per import), so when in doubt, keep them.
 
-1. Check that no timeline uses the title. A title on a timeline only points to the folder: if the folder is gone, the title stops rendering.
+Removing the rundown in OGraf Renderer doesn't delete these files.
+
+### Titles from releases up to 1.3.3
+
+Those releases put the titles in *Effects → Titles*, as **OGraf SPX - \<project\> \<rundown\>**. They keep working, and the new import doesn't touch them. They show in every project. To remove one:
+
+1. Check that no timeline uses the title: without its folder it stops rendering.
 2. Quit Resolve.
-3. Open the folder where the title is. It's one of these:
+3. Delete the `OGraf SPX - …` folder from Resolve's titles folder:
+    - Windows: `%APPDATA%\Blackmagic Design\DaVinci Resolve\Support\Fusion\Templates\Edit\Titles`
+    - macOS: `~/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Templates/Edit/Titles`
+    - Linux: `~/.local/share/DaVinciResolve/Fusion/Templates/Edit/Titles`
 
-    | | For all users (needs admin rights) | Just you |
-    |---|---|---|
-    | Windows | `C:\Program Files\Blackmagic Design\DaVinci Resolve\Fusion\Templates\Edit\Titles`<br>`C:\ProgramData\Blackmagic Design\DaVinci Resolve\Fusion\Templates\Edit\Titles` | `%APPDATA%\Blackmagic Design\DaVinci Resolve\Support\Fusion\Templates\Edit\Titles` |
-    | macOS | `/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Templates/Edit/Titles` | `~/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Templates/Edit/Titles` |
-    | Linux | `/opt/resolve/Fusion/Templates/Edit/Titles` | `~/.local/share/DaVinciResolve/Fusion/Templates/Edit/Titles` |
-
-    The SPX import always uses the folder for just you.
-
-4. Delete the title's folder, for example `OGraf SPX - News Evening`. In the folders for all users, Windows asks for admin rights (macOS and Linux: your password).
-5. Start Resolve. The title is gone from *Effects → Titles*.
-
-Titles imported with release 1.3.1 aren't in *Effects → Titles*: they're on a timeline in their project, with their files in an `OGraf SPX Titles` folder next to Resolve's `Fusion` folder (Windows: `%APPDATA%\Blackmagic Design\DaVinci Resolve\Support\OGraf SPX Titles`). Delete a project's folder there once no timeline uses its titles.
+Release 1.3.1 kept its files in an `OGraf SPX Titles` folder next to Resolve's `Fusion` folder instead (Windows: `%APPDATA%\Blackmagic Design\DaVinci Resolve\Support\OGraf SPX Titles`). Delete a project's folder there once no timeline uses its titles.
 
 ## 7. Updating
 
 1. Install the new renderer over the old one: on Windows run the new `OGrafRenderer-Windows-<version>.exe`; on macOS quit OGraf Renderer (menu bar icon → *Quit*) and drag the new one to *Applications*, replacing the old; on Linux `sudo apt install ./OGrafRenderer-Linux-<version>.deb`.
-2. If the release has a new `OGraf_SPX_Import.py`, copy it over the old one (section 4). If you still have `OGraf SPX Import.py` from release 1.2.1 or earlier, delete it: otherwise the menu lists the import twice.
+2. Copy the release's `OGraf_SPX_Import.py` over the old one (section 4): the script and the renderer must be from the same release. If you still have `OGraf SPX Import.py` from release 1.2.1 or earlier, delete it: otherwise the menu lists the import twice.
 
 ## 8. Uninstalling
 
@@ -180,10 +190,7 @@ Titles imported with release 1.3.1 aren't in *Effects → Titles*: they're on a 
     - Windows: *Settings → Apps → Installed apps* → **OGraf Renderer** → **Uninstall**. (Not if Media Composer uses it: then the renderer is part of **OGraf NLE for Media Composer**.)
     - macOS: quit OGraf Renderer and move it from *Applications* to the Trash. (Not if Premiere Pro's OGraf panel uses it.)
     - Linux: `sudo apt remove ograf-renderer`
-3. The imported titles are kept, one `OGraf SPX - …` folder per rundown. Keep them while projects use those titles; to remove them, see section 6, *Removing titles from Effects → Titles*:
-    - Windows: `%APPDATA%\Blackmagic Design\DaVinci Resolve\Support\Fusion\Templates\Edit\Titles`
-    - macOS: `~/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Templates/Edit/Titles`
-    - Linux: `~/.local/share/DaVinciResolve/Fusion/Templates/Edit/Titles`
+3. The imported titles are kept, in `resolve-titles` in the jobs folder. Keep them while projects use them (section 6, *Removing titles*).
 
 ## 9. Troubleshooting
 
@@ -191,11 +198,13 @@ Titles imported with release 1.3.1 aren't in *Effects → Titles*: they're on a 
 |---|---|
 | *OGraf_SPX_Import* is missing from *Workspace → Scripts* | The file is in the `Utility` folder (section 4), ends in `.py`, and Resolve was restarted. |
 | "The OGraf renderer is not running, and it isn't installed at …" | Install the renderer (section 3). |
-| "This OGraf renderer is too old for Resolve titles" | Install renderer 1.1.0 or later. |
+| "This OGraf renderer is too old for this script" | Install the renderer from the same release as the script (section 3). |
+| "This OGraf_SPX_Import.py is older than the OGraf renderer" | Install the script from the same release as the renderer (section 4). |
 | "The OGraf renderer did not start within 40 seconds" | Start *OGraf Renderer* yourself (Windows: Start menu; macOS: *Applications*; Linux: applications menu or `ograf-renderer` in a terminal), then run the import again. On Linux, running `ograf-renderer` in a terminal also shows why it doesn't start. |
 | macOS: "Apple could not verify…" / "is damaged" | Allow the app once (section 3, macOS). |
 | Nothing happens after choosing the menu item | The file dialog is behind Resolve: look in the taskbar (macOS: the Dock). |
-| The titles don't appear in *Effects → Titles* | Restart Resolve. |
+| The titles aren't in *Effects → Titles* | They're in the **Media Pool**, in a bin named after the rundown. |
+| A title is black | Its files are missing or not reachable: check that the jobs folder's drive is connected (section 6, *Where the files are*). |
 | Every graphic says *Not made for this timeline's size* | Open a timeline of the size the graphics are made for, then import again. |
 
 **Logs** (send these with a problem report):

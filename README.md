@@ -47,17 +47,17 @@ Full guide: [docs/install-premiere.md](docs/install-premiere.md) (suomeksi: [ins
 
 ### DaVinci Resolve 21: SPX Pack import (Windows, macOS, Linux)
 
-Resolve plays OGraf graphics itself. This adds the import of SPX rundowns as native Resolve titles. Resolve is the only supported editor that also runs on Linux.
+Resolve plays OGraf graphics itself. This adds the import of SPX rundowns as native Resolve titles, in a Media Pool bin per rundown. Resolve is the only supported editor that also runs on Linux.
 
 1. Install the renderer from this repository's newest [release](https://github.com/markusnygard/ograf-nle-plugins/releases) (admin):
-    - Windows: `OGrafRenderer-Windows-<version>.exe` (1.1.0 or later)
+    - Windows: `OGrafRenderer-Windows-<version>.exe`
     - macOS: `OGrafRenderer-macOS-AppleSilicon-<version>.dmg` (Apple silicon) or `OGrafRenderer-macOS-Intel-<version>.dmg` (Intel), drag to *Applications*. Not signed with an Apple Developer ID: allow it once in *System Settings → Privacy & Security*. Not yet tried on a real Mac.
     - Linux (Ubuntu 22.04+): `sudo apt install ./OGrafRenderer-Linux-<version>.deb`
 2. Download `OGraf_SPX_Import.py` from the same release and copy it, as it is, to Resolve's scripts folder:
     - Windows: `%APPDATA%\Blackmagic Design\DaVinci Resolve\Support\Fusion\Scripts\Utility`
     - macOS: `~/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Scripts/Utility`
     - Linux: `~/.local/share/DaVinciResolve/Fusion/Scripts/Utility`
-3. In Resolve: **Workspace → Scripts → OGraf_SPX_Import**, pick the `.spxpack`. The titles are under *Effects → Titles → OGraf SPX - …*.
+3. In Resolve: **Workspace → Scripts → OGraf_SPX_Import**, pick the `.spxpack`. The titles are in a new Media Pool bin named after the rundown: drag them to the timeline.
 
 Video: [Importing SPX Packs into DaVinci Resolve](https://youtu.be/ZXUri6UvoIo)
 
